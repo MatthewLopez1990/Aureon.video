@@ -1,0 +1,25 @@
+Aureon.video  •  Three films to explore
+
+Open any MP4 to watch the movie. To change the edit, unzip this package
+on a local drive, open Aureon.video and choose Open project. Select the
+whole folder that ends in .aureon. Keep its contents together.
+
+Golden Hour  /  8 seconds
+The original balloon flight is 10 seconds long. Drag the right edge of
+the clip out to bring the last two seconds back. Tick marks in the sound
+and picture let you check the timing.
+
+Before the Rain  /  12 seconds
+Listen to the wind, footsteps and hammer separately in Sound. Jump to
+the 10-second marker. In Assets you can inspect the character turnaround,
+deck, mallet and dusk lighting used to plan the sequence.
+
+First Snow  /  12 seconds
+In Shots, open the history of each card. Compare the original shot plan
+with the final camera directions. The movie uses three shots, falling
+snow and a separate sound mix.
+
+The sample images were made with ChatGPT’s image model. All three edits
+open without an account. Choose Export for a new MP4 or MOV.
+
+https://github.com/MatthewLopez1990/Aureon.video

@@ -1,0 +1,35 @@
+Aureon.video  •  Corresponding third-party sources
+
+These are the upstream archives for the universal Mac application on the
+same release page. You do not need this archive to use the video editor.
+
+Verify the archives from this directory with the following command.
+
+    shasum -a 256 -c SHA256SUMS.txt
+
+Qt contains the unmodified 6.10.2 source archives for all five runtime
+modules. The Qt-runtime.tsv file under docs/notices/macOS maps the files
+to their SDK components. See docs/RELEASE.md for replacement instructions
+and https://doc.qt.io/qt-6/macos-building.html for the upstream build guide.
+
+Media contains FFmpeg 9.1 and the pinned x264 source. On a Mac with Xcode,
+NASM, make and pkg-config installed, run the following from this directory.
+
+    MEDIA_BUILD_DIR="$PWD/Media" bash scripts/release/media.sh
+
+The build takes the existing archives, verifies their digests, compiles a
+static x264 for each architecture and links it into the separate FFmpeg
+executables. Media network protocols are disabled.
+
+SQLite contains the unmodified 3.55.0 amalgamation. Copy its ZIP to
+.deps/sqlite/source.zip under the editor checkout before building if
+you want to use these bytes instead of downloading a new copy.
+
+The top-level MIT License covers Aureon’s own build scripts. Third-party
+components retain their upstream terms. See THIRD_PARTY_NOTICES.md and
+the accompanying license texts under docs/notices.
+
+Find the same version of the editor itself and the full build instructions
+in the source archive on the matching GitHub release.
+
+https://github.com/MatthewLopez1990/Aureon.video/releases

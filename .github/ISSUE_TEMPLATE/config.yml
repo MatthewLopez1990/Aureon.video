@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security and privacy
+    url: https://github.com/MatthewLopez1990/Aureon.video/blob/main/SECURITY.md
+    about: Check the private reporting guidance before sharing sensitive information.
+  - name: Editor help
+    url: https://github.com/MatthewLopez1990/Aureon.video/blob/main/docs/README.md
+    about: Find installation steps, sample projects and troubleshooting tips.

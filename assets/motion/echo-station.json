@@ -1,0 +1,5 @@
+{"beats":[
+{"accent":"#ff6c42","curve":"smooth","detail":"","energy":88,"headline":"","join":"cut","layout":"center","picture":0,"scene":"city","sky":"#132950","weight":3},
+{"accent":"#38e6d1","curve":"linear","detail":"","energy":100,"headline":"","join":"cut","layout":"center","picture":0,"scene":"aurora","sky":"#122542","weight":3},
+{"accent":"#ffa965","curve":"reverse","detail":"","energy":78,"headline":"","join":"dissolve","layout":"center","picture":0,"scene":"orbit","sky":"#201f51","weight":3},
+{"accent":"#f78348","curve":"smooth","detail":"","energy":60,"headline":"","join":"cut","layout":"center","picture":0,"scene":"ridge","sky":"#374c79","weight":3}]}

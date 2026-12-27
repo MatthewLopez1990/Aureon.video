@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Aureon.video
+GenericName=Video Editor
+Comment=Plan shots, edit footage, mix sound and export movies
+Exec=aureon-video %f
+Icon=aureon-video
+Terminal=false
+Categories=AudioVideo;Video;AudioVideoEditing;

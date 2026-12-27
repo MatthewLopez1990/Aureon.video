@@ -1,0 +1,43 @@
+{
+  "beats": [
+    {
+      "scene": "city",
+      "accent": "#ff4872",
+      "sky": "#30235e",
+      "headline": "02:17",
+      "detail": "AFTER HOURS",
+      "layout": "lower",
+      "curve": "smooth",
+      "join": "cut",
+      "weight": 3,
+      "energy": 130,
+      "picture": 0
+    },
+    {
+      "scene": "ribbon",
+      "accent": "#ff692e",
+      "sky": "#452576",
+      "headline": "",
+      "detail": "",
+      "layout": "center",
+      "curve": "return",
+      "join": "wipe",
+      "weight": 2,
+      "energy": 155,
+      "picture": 0
+    },
+    {
+      "scene": "orbit",
+      "accent": "#ffaf75",
+      "sky": "#312156",
+      "headline": "NIGHT SHIFT",
+      "detail": "",
+      "layout": "center",
+      "curve": "reverse",
+      "join": "dissolve",
+      "weight": 3,
+      "energy": 75,
+      "picture": 0
+    }
+  ]
+}

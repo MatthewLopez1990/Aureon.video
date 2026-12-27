@@ -1,0 +1,21 @@
+name: Suggest an improvement
+description: Share a workflow, feature request or documentation idea.
+title: "[Idea] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do?
+      description: Tell us what you’re making and where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: How do you handle it today?
+      description: Tell us if there is a workaround or a step you find confusing.
+  - type: textarea
+    id: experience
+    attributes:
+      label: What would make the task easier?
+      description: A sketch, a shorter sequence of steps or a success criterion is welcome. Only use material you can share.

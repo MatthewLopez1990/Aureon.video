@@ -1,0 +1,82 @@
+{
+  "beats": [
+    {
+      "accent": "#ffae61",
+      "curve": "smooth",
+      "detail": "",
+      "energy": 77,
+      "headline": "FIRST LIGHT",
+      "join": "cut",
+      "layout": "center",
+      "picture": 0,
+      "scene": "ridge",
+      "sky": "#486eaa",
+      "weight": 4
+    },
+    {
+      "accent": "#ff9253",
+      "curve": "smooth",
+      "detail": "",
+      "energy": 70,
+      "headline": "",
+      "join": "dissolve",
+      "layout": "center",
+      "picture": 0,
+      "scene": "ocean",
+      "sky": "#2f6f8f",
+      "weight": 4
+    },
+    {
+      "accent": "#ff3c90",
+      "curve": "smooth",
+      "detail": "",
+      "energy": 75,
+      "headline": "",
+      "join": "cut",
+      "layout": "center",
+      "picture": 0,
+      "scene": "city",
+      "sky": "#3a2f9f",
+      "weight": 5
+    },
+    {
+      "accent": "#3dffa0",
+      "curve": "smooth",
+      "detail": "",
+      "energy": 76,
+      "headline": "",
+      "join": "dip",
+      "layout": "center",
+      "picture": 0,
+      "scene": "aurora",
+      "sky": "#1d3a78",
+      "weight": 3
+    },
+    {
+      "accent": "#ffb36b",
+      "curve": "smooth",
+      "detail": "",
+      "energy": 65,
+      "headline": "",
+      "join": "dissolve",
+      "layout": "center",
+      "picture": 0,
+      "scene": "orbit",
+      "sky": "#2a3f8f",
+      "weight": 4
+    },
+    {
+      "accent": "#f7b456",
+      "curve": "smooth",
+      "detail": "",
+      "energy": 82,
+      "headline": "Aureon.video",
+      "join": "cut",
+      "layout": "center",
+      "picture": 0,
+      "scene": "ribbon",
+      "sky": "#2a296b",
+      "weight": 4
+    }
+  ]
+}

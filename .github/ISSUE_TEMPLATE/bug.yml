@@ -1,0 +1,43 @@
+name: Report a bug
+description: Tell us which step in your edit went wrong.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please use sample footage if possible. Remove private account names, paths, prompts and keys.
+        Follow [the security guide](https://github.com/MatthewLopez1990/Aureon.video/blob/main/SECURITY.md) for sensitive issues.
+  - type: input
+    id: build
+    attributes:
+      label: Which version and computer are you using?
+      placeholder: Aureon 0.1.0, macOS 27.2, Apple silicon
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see the problem?
+      description: Start at the Projects screen. For media issues include format, frame rate, duration and the affected time.
+      placeholder: |
+        1. Choose Try a sample.
+        2. Trim the clip to 8 seconds.
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What did you expect and what happened?
+      description: Include the exact error if you can share it safely.
+    validations:
+      required: true
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Only once
+        - I have not tried again
