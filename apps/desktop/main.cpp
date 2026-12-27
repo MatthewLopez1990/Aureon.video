@@ -91,7 +91,7 @@ int main(int argc, char** argv) {
     QCoreApplication::setOrganizationDomain("aureon.video");
     QCoreApplication::setApplicationName("Aureon.video");
     QCoreApplication::setApplicationVersion(AUREON_VERSION);
-    QGuiApplication::setApplicationDisplayName("Aureon.video");
+    QGuiApplication::setApplicationDisplayName("Aureon.video beta");
     const auto args = app.arguments();
 #ifdef AUREON_MANUAL_MEDIA_CHECK
     if (args.size() == 3 && args[1] == "--verify-connected-media") {

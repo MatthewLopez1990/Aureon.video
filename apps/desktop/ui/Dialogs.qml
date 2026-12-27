@@ -1179,7 +1179,7 @@ Item {
     Sheet {
         id: aboutBox
         objectName: "aboutDialog"
-        title: "Aureon.video"
+        title: "Aureon.video beta"
         ColumnLayout {
             width: parent.width
             spacing: 12

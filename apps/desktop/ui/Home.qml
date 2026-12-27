@@ -118,6 +118,14 @@ Item {
             Accessible.name: "Aureon.video"
             Accessible.role: Accessible.Graphic
         }
+        LabelText {
+            objectName: "betaLabel"
+            Layout.leftMargin: -18 // Sit beside the name, inside the artwork's clear space.
+            text: "beta"
+            color: Theme.gold
+            font.pixelSize: home.width < 970 ? 14 : 17
+            font.weight: Font.DemiBold
+        }
         Item {
             Layout.fillWidth: true
         }

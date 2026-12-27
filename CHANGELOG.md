@@ -2,6 +2,11 @@
 
 Changes people will notice in each published version of Aureon.video.
 
+## [0.1.1](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.1.1) · 27 December 2026
+
+- **Marked as a beta.** The opening screen, the window title and **About** now say **Aureon.video beta**, and the project page explains what to expect from a beta. Your projects and settings are unchanged.
+- **Current pictures in the guide.** The pictures for editing one view, checking a budget and inspecting a prompt show the app as it looks now.
+
 ## [0.1.0](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.1.0) · 27 December 2026
 
 The first public version, for early trials on Mac. It needs macOS 13 or later and runs on Apple silicon and Intel.

@@ -1,16 +1,16 @@
-# Verification for 0.1.0
+# Verification for 0.1.1
 
 [Documentation](README.md) · [Installation](INSTALL.md) · [Release process](RELEASE.md) · [Hands-on checklist](ACCEPTANCE.md)
 
-This page says what was checked before 0.1.0 was published, on what, and what nobody has checked yet. Aureon was developed privately in December 2026 before this first public version. Results from that period are labeled as development checks.
+This page says what was checked before 0.1.1 was published, on what, and what nobody has checked yet. It is a beta. Aureon was developed privately in December 2026 before the first public version, 0.1.0. Results from that period are labeled as development checks.
 
 ## The release build
 
-The native 0.1.0 build passed all 119 tests on an Apple silicon Mac mini with macOS 27.2.1 and Qt 6.10.2, and QML lint reported no warnings. The tests run with outside networking denied. The five portable edit-model tests and the Go broker tests passed separately.
+The native 0.1.1 build passed all 119 tests on an Apple silicon Mac mini with macOS 27.2.1 and Qt 6.10.2, and QML lint reported no warnings. The tests run with outside networking denied. The five portable edit-model tests and the Go broker tests passed separately.
 
 Apple accepted the Developer ID application and the universal disk image with no reported issues. Both stapled tickets and the Gatekeeper checks passed. The [installer check](../tests/release/check-dmg.sh) covered 53 universal binaries, the Finder install guide, launch after ejection, and offline sample and example exports on Apple silicon and under Rosetta.
 
-The 0.1.0 universal DMG has SHA-256 `a1a656d9b8c2fc71a396ae7d9bc63b1a0574b7777d058fd9c8bca054cd6cb5a9`.
+The 0.1.1 universal DMG has SHA-256 `f64c76c9699bf402e09ca485019e69b12e2b73393d0983b3cf8ba6d8daaa2682`.
 
 ChatGPT and the video services were simulated in these tests. No live generation was made and nothing was charged. This release is for Mac only.
 
@@ -55,6 +55,6 @@ The initial trial used MLT 7.42.0 and direct FFmpeg decoding on the same numbere
 - **Windows and Linux hardware**, including their credential stores.
 - **Your accounts.** The tests cannot establish an account’s quotas, model access, final price or live availability. Check those with the provider.
 - **Hands-on conditions.** Unplugging a display, phone footage with a variable frame rate, and VoiceOver.
-- **New people.** No independent first-time users have been observed yet. That is what this trial is for.
+- **New people.** No independent first-time users have been observed yet. That is what the beta is for.
 
 [The manual checklist](ACCEPTANCE.md) describes how to record these results. If you try one, [tell us how it went](https://github.com/MatthewLopez1990/Aureon.video/issues/new/choose).

@@ -5,7 +5,7 @@ import QtCore
 
 ApplicationWindow {
     id: appWindow
-    title: Studio.editing ? Studio.title + " — Aureon.video" : "Aureon.video"
+    title: Studio.editing ? Studio.title + " — Aureon.video beta" : "Aureon.video beta"
     width: Math.max(minimumWidth, Math.min(1440, Screen.desktopAvailableWidth - 56))
     height: Math.max(minimumHeight, Math.min(900, Screen.desktopAvailableHeight - 70))
     minimumWidth: Math.max(780, Math.min(900, Screen.desktopAvailableWidth - 12))

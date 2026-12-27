@@ -7,8 +7,8 @@
   Plan shots, direct AI models, cut picture and sound, and export from one desktop editor.
 </p>
 <p align="center">
-  <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.0/Aureon.video-0.1.0-macOS-universal.dmg"><strong>Download for Mac</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.1.0">v0.1.0 release</a>
+  <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/Aureon.video-0.1.1-macOS-universal.dmg"><strong>Download for Mac</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.1.1">v0.1.1 release</a>
   &nbsp; · &nbsp; <a href="#your-first-movie">Get started</a>
   &nbsp; · &nbsp; <a href="#example-films">Example films</a>
   &nbsp; · &nbsp; <a href="docs/README.md">Documentation</a>
@@ -19,7 +19,10 @@
 
 <p align="center"><em>First Snow</em> · 12 seconds, three shots and three sound tracks. <a href="#example-films">Open the editable project</a></p>
 
-> **First public trial.** Aureon.video 0.1.0 is an early version for people who want to make something with it and say what gets in the way. It is free, open source and works offline without an account. Keep a copy of footage and projects you care about, and [tell us what went wrong](https://github.com/MatthewLopez1990/Aureon.video/issues/new/choose). See [what it can do](docs/STUDIO.md) and [what has not been tested yet](docs/VERIFICATION.md#what-still-needs-a-physical-or-human-check).
+> [!WARNING]
+> **Aureon.video is in beta.** It is still being built and tested. Expect bugs, unfinished parts and changes between versions, and do not rely on it alone for work you cannot redo. Keep separate copies of your footage and projects, and check each exported movie before you share it. Paid AI services bill you directly, so check their price before you approve a request. The software comes [without a warranty](LICENSE).
+>
+> Trying it out helps. [Tell us what went wrong](https://github.com/MatthewLopez1990/Aureon.video/issues/new/choose), or see [what has not been tested yet](docs/VERIFICATION.md#what-still-needs-a-physical-or-human-check).
 
 ## Index
 
@@ -27,7 +30,7 @@
 
 ## Install on Mac
 
-1. Download the [universal Mac disk image](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.0/Aureon.video-0.1.0-macOS-universal.dmg).
+1. Download the [universal Mac disk image](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/Aureon.video-0.1.1-macOS-universal.dmg).
 2. Open the disk image and drag **Aureon.video** into **Applications**.
 3. Eject the disk and open **Aureon.video** from **Applications**. You can edit, play and export offline without an account.
 
@@ -42,7 +45,7 @@
 
 **Updates.** New versions [install themselves](docs/INSTALL.md#updates-and-removal) when you quit. You can turn that off in **Check for Updates**.
 
-[Installation and troubleshooting](docs/INSTALL.md) · [Download checksums](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.0/SHA256SUMS.txt) · [Build on Windows or Linux](docs/BUILD.md)
+[Installation and troubleshooting](docs/INSTALL.md) · [Download checksums](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/SHA256SUMS.txt) · [Build on Windows or Linux](docs/BUILD.md)
 
 ## Your first movie
 
@@ -139,7 +142,7 @@ Use **Window** to show or hide panels. Drag the divider between two panels to re
 
 ## Example films
 
-[Download all three editable projects and MP4s](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.0/Aureon.video-0.1.0-examples.zip). Unzip the folder, choose **Open project** and select a whole `.aureon` folder. The stills below come from the released movies.
+[Download all three editable projects and MP4s](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/Aureon.video-0.1.1-examples.zip). Unzip the folder, choose **Open project** and select a whole `.aureon` folder. The stills below come from the released movies.
 
 | Golden Hour · 8 s | Before the Rain · 12 s | First Snow · 12 s |
 | :---: | :---: | :---: |
@@ -179,6 +182,6 @@ The C++20 edit model can be tested without Qt. The desktop app uses Qt Quick, SQ
 
 ## License
 
-Aureon.video’s original code and documentation are available under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) and [matching dependency sources](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.0/Aureon.video-0.1.0-third-party-sources.zip) for Qt, FFmpeg, x264 and other components.
+Aureon.video’s original code and documentation are available under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) and [matching dependency sources](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/Aureon.video-0.1.1-third-party-sources.zip) for Qt, FFmpeg, x264 and other components.
 
 [Back to the index](#index)

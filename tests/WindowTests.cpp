@@ -20,6 +20,10 @@ void exercise(Studio& studio, Screen ui) {
     const bool keyboard = QGuiApplication::platformName() == "offscreen";
     if (keyboard)
         window->requestActivate();
+    check(ui.get("betaLabel")->property("text") == "beta" && window->title() == "Aureon.video beta",
+          "The opening screen and window say this is a beta");
+    const auto* about = window->findChild<QObject*>("aboutDialog");
+    check(about && about->property("title") == "Aureon.video beta", "About says this is a beta");
     ui.capture("projects");
     ui.click("trySample");
     waitFor([&] { return studio.ready() && studio.player()->presented() == 0; },
