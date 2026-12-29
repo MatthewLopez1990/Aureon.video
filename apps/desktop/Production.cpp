@@ -1,6 +1,7 @@
 #include "Film.hpp"
 #include "Studio.hpp"
 #include "creative/FilmPlan.hpp"
+#include "creative/ShotWords.hpp"
 #include "media/Codec.hpp"
 #include <QSet>
 #include <algorithm>
@@ -300,8 +301,7 @@ QString Film::shotIssueFor(const QString& model, const QString& prompt, int seco
             q.references.clear();
         }
         bindAccount(q);
-        if (r.remote() && !q.references.isEmpty())
-            q.prompt = expand(q.prompt, book, q.references, r);
+        q.prompt = creative::wordsFor(q, book);
         return conflict(q);
     } catch (const std::exception& e) {
         return QString::fromUtf8(e.what());

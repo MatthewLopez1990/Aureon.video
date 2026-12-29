@@ -263,30 +263,31 @@ void exercise(Studio& studio, Screen ui) {
     check(sceneBounds(ui.get("makeMatchedCut")).bottom() < w->height(), "Reach split controls");
     ui.capture("match-sound");
     ui.click("cancelMatchedCut");
+    ui.click("openScore");
+    check(sceneBounds(ui.get("makeScore")).bottom() < w->height() && ui.get("scoreComposer")->property("count").toInt() == film.composers().size(),
+          "A score can be asked for in a small window");
+    ui.capture("make-score");
+    ui.click("sheetClose");
     ui.click("roomEdit");
     ui.click("quickEditButton");
     auto* sendCut = ui.get("astraCut");
-    check(ui.get("cutMethod")->property("currentIndex") == 0 &&
-              sceneBounds(sendCut).right() < w->width() && sceneBounds(sendCut).bottom() < w->height(),
-          "Director's cut is default with an accessible footer");
+    const auto fits = [&] {
+        return sceneBounds(sendCut).right() < w->width() && sceneBounds(sendCut).bottom() < w->height();
+    };
+    check(ui.get("fullEdit")->property("active").toBool() && fits(), "A full edit is offered first with an accessible footer");
+    check(ui.get("oneScore")->property("checked") == (film.shots().size() > 0), "Generated shots are offered one score instead of many");
     ui.get("cutSeconds")->setProperty("text", "1801");
     check(!sendCut->isEnabled(), "Block unsupported runtime");
     ui.get("cutSeconds")->setProperty("text", "8");
-    check(ui.get("cutBrief")->property("text").toString().isEmpty(),
-          "No story goes to the editor by default");
-    ui.click("addStoryToCut");
-    check(ui.get("cutBrief")->property("text").toString().contains("Samson"),
-          "Story is explicitly added as editable context before sending");
+    check(ui.get("cutDisclosure")->property("text").toString().contains("sound of up to 64"),
+          "What leaves the computer is said before it is sent");
     ui.get("cutPace")->setProperty("currentIndex", 2);
     ui.capture("director-compact");
     check(sendCut->isEnabled(), "A valid maximum enables the reviewed request");
-    check(ui.get("cutMethod")->property("count").toInt() == 3 &&
-              ui.get("cutPace")->property("count").toInt() == 4,
-          "Quick Edit exposes 3-pass Director+Sweetener and Sweetener mode");
-    ui.get("cutPace")->setProperty("currentIndex", 3);
-    check(sendCut->property("text").toString().contains("sweeten", Qt::CaseInsensitive) &&
-              sceneBounds(sendCut).right() < w->width() && sceneBounds(sendCut).bottom() < w->height(),
-          "Sweetener mode updates primary button and fits compact viewport");
+    ui.click("keepShots");
+    check(!ui.find("cutPace") && sendCut->property("text").toString().contains("polish") && fits(),
+          "Keeping the shots leaves out what cannot change");
+    ui.capture("polish-compact");
     ui.click("sheetClose");
     check(!studio.busy() && studio.sequenceList().size() == 1,
           "Closing before sending preserves the cut");

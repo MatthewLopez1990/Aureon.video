@@ -1,4 +1,5 @@
 #include "LocalProvider.hpp"
+#include "ShotWords.hpp"
 #include "Artwork.hpp"
 #include "Illustration.hpp"
 #include "LocalMedia.hpp"
@@ -213,7 +214,7 @@ providers::Result acceptOutput(const Workload& input, const media::Engine& engin
     if (input.normalizeAudio && candidate.file.source.hasAudio && normDir.isValid()) {
         const QString suffix = QFileInfo(file).suffix().toLower();
         const QString leveled = normDir.filePath("leveled." + (suffix.isEmpty() ? QString("wav") : suffix));
-        if (media::normalizeAudioFile(file, leveled, sound, work)) {
+        if (media::normalizeAudioFile(file, leveled, sound, work, takeLoudness(q))) {
             candidate =
                 engine.ingest(input.folder, leveled, Origin::Link, {}, media::Work{work.cancelled, {}});
             acceptedFile = leveled;

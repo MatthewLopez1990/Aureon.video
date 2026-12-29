@@ -389,6 +389,38 @@ double integratedLoudness(const QByteArray& pcm, Sample start, Sample end) {
     return relCount ? toLufs(relSum / relCount) : -96.0;
 }
 
+std::array<double, 3> toneOf(const QByteArray& pcm) {
+    // Two gentle slopes in a row on each side of a part.
+    struct Slope {
+        double pass, one = 0, two = 0;
+        explicit Slope(double hz) : pass(1 - std::exp(-2 * std::numbers::pi * hz / sampleRate)) {}
+        double under(double x) {
+            one += (x - one) * pass;
+            two += (one - two) * pass;
+            return two;
+        }
+    };
+    Slope low(250), from(700), to(2500), high(5000), edge(5000);
+    std::array<double, 3> power{};
+    double whole = 0;
+    const Source sound(pcm);
+    for (Sample i = 0; i < pcm.size() / 4; ++i) {
+        const double x = (double(sound.at(i, 0)) + sound.at(i, 1)) / 2;
+        const double bass = low.under(x), middle = to.under(x) - from.under(x);
+        double air = x - high.under(x);
+        air -= edge.under(air);
+        whole += x * x;
+        power[0] += bass * bass;
+        power[1] += middle * middle;
+        power[2] += air * air;
+    }
+    std::array<double, 3> tone{};
+    if (whole > 0)
+        for (size_t band = 0; band < 3; ++band)
+            tone[band] = 10 * std::log10(power[band] / whole + 1e-9);
+    return tone;
+}
+
 QByteArray levelAudioPcm(const QByteArray& pcm, double targetLufs, double maxBoostDb, double maxCutDb) {
     const Sample total = pcm.size() / 4;
     if (total < 480)

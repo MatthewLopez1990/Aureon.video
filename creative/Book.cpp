@@ -141,6 +141,14 @@ bool Book::hasPictures() const {
                                    [](const View& v) { return v.approved && !v.removed; });
     });
 }
+void Book::share(SharedDirection direction) {
+    direction.look = direction.look.simplified();
+    direction.narrator = direction.narrator.simplified();
+    auto next = *this;
+    next.shared = std::move(direction);
+    next.validate();
+    *this = std::move(next);
+}
 void Book::setAspectRatio(const QString& ratio) {
     aspectRatio = normalizeAspectRatio(ratio);
 }
@@ -362,6 +370,10 @@ void Book::removeCover(const QString& id) {
 }
 void Book::validate() const {
     check(validAspectRatio(aspectRatio), "Choose a supported aspect ratio.");
+    check(shared.look.size() <= 320 && shared.narrator.size() <= 160 && !shared.look.contains('@') &&
+              !shared.narrator.contains('@'),
+          "Describe the film’s look in up to 320 characters and its narrator in up to 160. Attach "
+          "images on the shots themselves.");
     check(assets.size() <= 500 && shots.size() <= 1000 && takes.size() <= 2000 && scripts.size() <= 1000,
           "This project has too many creative records.");
     for (const auto& text : scripts)

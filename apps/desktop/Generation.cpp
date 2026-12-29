@@ -2,6 +2,7 @@
 #include "Studio.hpp"
 #include "creative/Illustration.hpp"
 #include "creative/LocalProvider.hpp"
+#include "creative/ShotWords.hpp"
 #include "media/Codec.hpp"
 #include <QFile>
 #include <QRandomGenerator>
@@ -96,8 +97,7 @@ QVariantList Film::choices(const QString& task, const QString& cardId) const {
             try {
                 auto q = shotRequest(book, book.shot(cardId), r.id, 0);
                 bindAccount(q);
-                if (r.remote() && !q.references.empty())
-                    q.prompt = expand(q.prompt, book, q.references, r);
+                q.prompt = creative::wordsFor(q, book);
                 issue = conflict(q);
             } catch (const std::exception& e) {
                 issue = problem(e);
@@ -227,9 +227,7 @@ void Film::showRequest(Request q) {
     ensure(queue.issue.isEmpty(), queue.issue);
     ensure(!working(), "One take is still being made. You can keep editing while it finishes.");
     bindAccount(q);
-    if (const auto& r = route(q.route);
-        r.remote() && r.task == Task::Motion && !q.references.empty())
-        q.prompt = expand(q.prompt, book, q.references, r);
+    q.prompt = creative::wordsFor(q, book);
     seal = digest(q);
     pending = std::move(q);
     emit reviewChanged();

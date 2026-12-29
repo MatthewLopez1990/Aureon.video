@@ -99,6 +99,10 @@ int main(int argc, char** argv) {
         return runConnectedMedia(args.at(2));
     }
 #endif
+#ifdef AUREON_ENABLE_PROBES
+    if (args.size() == 2 && args[1] == "--verify-score")
+        return aureon::test::verifyScore();
+#endif
 #ifdef Q_OS_MACOS
     const QUrl disk = installerDisk();
 #ifdef AUREON_ENABLE_PROBES

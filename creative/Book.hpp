@@ -42,6 +42,8 @@ struct Asset {
 };
 QStringList requestedViews(const QString& kind, const QString& notes);
 QString referenceTraits(QString notes);
+// Up to `limit` characters, ending at a sentence if one fits or else at a word.
+QString shortened(const QString& text, int limit);
 QString referencePrompt(const Asset& asset, const QString& view, const QString& aspectRatio = {});
 struct Reference {
     QString asset, version, view, digest;
@@ -77,6 +79,12 @@ struct Take {
 struct Cover {
     QString id, digest, prompt, origin;
 };
+// How every shot of the film should look and sound. Each shot is made on its own, so it is told again.
+struct SharedDirection {
+    QString look, narrator;
+    bool music = false; // Shots may bring their own music. Otherwise the film is scored as a whole.
+    bool operator==(const SharedDirection&) const = default;
+};
 struct Book {
     Revision versionStamp = 0;
     QList<Asset> assets;
@@ -85,6 +93,7 @@ struct Book {
     QStringList scripts;
     QList<Cover> covers;
     QString aspectRatio = "16:9";
+    SharedDirection shared = {};
     bool drafting = false; // The newest script came from typing, so more typing can replace it.
 
     static Book open(const Project& project);
@@ -93,6 +102,7 @@ struct Book {
     Document document() const;
     void store(Project& project);
     void setAspectRatio(const QString& ratio);
+    void share(SharedDirection direction);
     // Saves a version on purpose. `draft` saves typing without filling History with every pause.
     void script(const QString& text);
     void draft(const QString& text);

@@ -2,6 +2,14 @@
 
 Changes people will notice in each published version of Aureon.video.
 
+## [0.2.0](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.2.0) · 29 December 2026
+
+- **Quick Edit watches and listens.** Astra now sees frames of every shot and hears its real sound before it cuts. It brings sounds in early to cover a pop or a hard ending, overlaps them on two tracks, dissolves between places, ducks clicks, brings voices from different shots toward one tone, and balances voices, events and background. It then checks its own cut and corrects it. **Keep my shots** polishes the joins and the sound of a cut you made by hand.
+- **One score for the whole film.** Make a score in **Sound**, or tick it in **Quick Edit**. Astra or Claude composes to the exact seconds of your cut, or the built-in composer does it without an account. An orchestra of real recorded instruments inside the app plays it, on its own track and under the voices. Ask for a change whenever you like.
+- **Shots that belong together.** Every new shot is asked for natural sound without music, for the same narrator and for the film’s own look, and gets the full description of everyone and everything in it. Before, descriptions were cut short or left out. Set it once with **Set one look and sound** in a shot’s settings.
+- **Steadier levels in new shots.** Shots with a voice are set to −16 LUFS and the rest to −24, so water and wind no longer arrive as loud as the narrator.
+- **Replaced.** One Quick Edit takes the place of Director’s cut, Quick cut and Sweetener, and a composed score takes the place of Soft keys.
+
 ## [0.1.1](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.1.1) · 27 December 2026
 
 - **Marked as a beta.** The opening screen, the window title and **About** now say **Aureon.video beta**, and the project page explains what to expect from a beta. Your projects and settings are unchanged.

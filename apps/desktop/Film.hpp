@@ -31,8 +31,7 @@ inline QString referenceModeName(providers::ReferenceMode mode) {
 class Film final : public QObject {
     Q_OBJECT
     friend class GraphicDesk;
-    Q_PROPERTY(QString continuityGuide READ continuityGuide WRITE setContinuityGuide NOTIFY
-                   continuityGuideChanged)
+    Q_PROPERTY(QVariantMap sharedDirection READ sharedDirection NOTIFY updated)
     Q_PROPERTY(bool online READ online WRITE setOnline NOTIFY connectionsChanged)
     Q_PROPERTY(QVariantList accounts READ accounts NOTIFY connectionsChanged)
     Q_PROPERTY(QVariantList videoProviders READ videoProviders CONSTANT)
@@ -40,6 +39,8 @@ class Film final : public QObject {
     Q_PROPERTY(QVariantList videoCatalog READ videoCatalog NOTIFY connectionsChanged)
     Q_PROPERTY(QVariantList subscriptions READ subscriptions NOTIFY connectionsChanged)
     Q_PROPERTY(QVariantList writers READ writers NOTIFY connectionsChanged)
+    Q_PROPERTY(QVariantList composers READ composers NOTIFY connectionsChanged)
+    Q_PROPERTY(QVariantMap score READ score NOTIFY scoreChanged)
     Q_PROPERTY(QVariantMap defaults READ defaults NOTIFY connectionsChanged)
     Q_PROPERTY(bool setupNeeded READ setupNeeded NOTIFY connectionsChanged)
     Q_PROPERTY(QVariantMap writingReview READ writingReview NOTIFY writingReviewChanged)
@@ -90,8 +91,8 @@ class Film final : public QObject {
     const creative::Book& currentBook() const { return book; }
     bool online() const { return runtime->gate->load(); }
     void setOnline(bool enabled);
-    QString continuityGuide() const;
-    void setContinuityGuide(const QString& value);
+    QVariantMap sharedDirection() const;
+    Q_INVOKABLE void shareDirection(const QString& look, const QString& narrator, bool music);
     double budget() const;
     void setBudget(double dollars);
     bool autoLevelAudio() const;
@@ -174,8 +175,12 @@ class Film final : public QObject {
     QVariantMap suggestion() const;
     QVariantMap change() const;
     Q_INVOKABLE void quickEdit(const QString& brief, bool useAstra, const QUrl& logo,
-                               const QString& pacing = "story", int seconds = 0, bool detailed = false,
-                               bool sweeten = false);
+                               const QString& pacing = "story", int seconds = 0, bool keepShots = false,
+                               bool score = false);
+    // Original music for the open cut: its title and what it says about itself, or nothing.
+    QVariantMap score() const;
+    QVariantList composers() const;
+    Q_INVOKABLE void makeScore(const QString& direction, const QString& service, bool revise = false);
     QVariantMap assembly() const;
     Q_INVOKABLE QVariantList storySections() const;
     Q_INVOKABLE void assist(const QString& kind, const QString& text, const QString& service,
@@ -239,7 +244,7 @@ class Film final : public QObject {
     Q_INVOKABLE void approveView(const QString& version);
     Q_INVOKABLE QVariantList views(const QString& asset) const;
     Q_INVOKABLE QVariantList refs(const QString& shot) const;
-    Q_INVOKABLE QVariantMap resolve(const QString& prompt, const QString& routeId = {}) const;
+    Q_INVOKABLE QVariantMap resolve(const QString& prompt, const QString& routeId = {}, bool sound = false) const;
     Q_INVOKABLE QString pictureCue(const QString& id, const QString& direction) const;
     Q_INVOKABLE QString referenceForShot(const QString& id, const QString& direction) const;
     Q_INVOKABLE void variant(const QString& id, const QString& title, const QString& prompt, bool lock);
@@ -353,13 +358,13 @@ class Film final : public QObject {
     void motionRestored(QVariantMap design);
     void motionProposed(QVariantList beats);
     void motionSaved();
-    void continuityGuideChanged();
     void planningChanged();
     void browseModels(QString task);
     void showGenerationJob(QString id);
     void falPrepared(QString endpoint, QString input, QStringList fields, QStringList required);
     void falPage(QString category, QVariantList models, QString nextCursor);
     void updated();
+    void scoreChanged();
     void suggestionChanged();
     void writingReviewChanged();
     void connectionChecked(QString provider, QString name);

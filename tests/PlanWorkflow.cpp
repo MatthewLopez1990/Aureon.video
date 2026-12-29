@@ -265,28 +265,33 @@ void exercise(const QString& sample, const QString& client) {
               "Invalid AI range creates no cut");
         app.clearError();
         QSignalSpy notices(&app, &Studio::notice);
-        film.quickEdit("Evening snow director bad review", true, {}, "story", 3, true);
+        const auto told = [&] { return notices.last().first().toString(); };
+        film.quickEdit("Evening snow bad review", true, {}, "story", 3);
         wait(app);
-        check(app.duration() == 72 && app.sequenceId() != main && !notices.isEmpty() &&
-                  notices.last().first().toString().contains("first pass"),
-              "An invalid second pass preserves a safe first cut and tells the editor");
+        check(app.duration() == 72 && app.sequenceId() != main && told().contains("first pass"),
+              "An unusable second look keeps the first cut, obeys the running time and says so");
+        // Sound and picture parts of the open cut, left to right.
+        const auto parts = [&](bool audio) {
+            QList<QVariantMap> list;
+            for (const auto& value : app.visibleParts(0, app.duration()))
+                if (value.toMap()["audio"].toBool() == audio)
+                    list << value.toMap();
+            std::ranges::sort(list, {}, [](const QVariantMap& p) { return p["at"].toInt(); });
+            return list;
+        };
         app.switchCut(main);
         wait(app);
         QFile::remove(home + "/reviewed");
-        film.quickEdit("Evening snow director", true, {}, "story", 3, true);
-        wait(app);
-        check(app.duration() == 72 && app.first() >= 108 && app.clipCount() == 2 &&
-                  app.graphics()->items().size() == 1 && QFileInfo::exists(home + "/reviewed"),
-              "Director mode sends a second pass over selects, trims and obeys the runtime");
-        app.switchCut(main);
-        wait(app);
         film.quickEdit("Evening snow", true, {});
         wait(app);
-        check(app.sequenceId() != main && app.clipCount() == 2 && app.first() == 106 &&
-                  app.duration() == 100 && app.graphics()->items().size() == 1 &&
-                  app.graphics()->items().first().toMap()["name"] == "Snow" &&
-                  app.selectedPart()["gain"] == .75,
-              "Astra reorders and cuts visible footage with graphics and levels");
+        const auto pictures = parts(false), sounds = parts(true);
+        check(app.sequenceId() != main && pictures.size() == 2 && app.first() == 120 && app.duration() == 126 &&
+                  app.graphics()->items().size() == 1 && app.graphics()->items().first().toMap()["name"] == "Snow" &&
+                  QFileInfo::exists(home + "/reviewed"),
+              "Astra reorders and trims the footage, and its second look shortens the first shot");
+        check(sounds.size() == 2 && sounds[0]["lane"] != sounds[1]["lane"] && sounds[1]["at"].toInt() < pictures[1]["at"].toInt() &&
+                  sounds[0]["at"].toInt() + sounds[0]["end"].toInt() - sounds[0]["first"].toInt() > sounds[1]["at"].toInt() + 8 && app.limiting(),
+              "Sounds overlap where the pictures dissolve");
         app.setLevels(3, 4, 5, 6, .5);
         wait(app);
         check(app.selectedPart()["gain"] == .5 && app.selectedPart()["pictureOut"] == 4 &&
@@ -313,60 +318,56 @@ void exercise(const QString& sample, const QString& client) {
         wait(app);
         check(app.duration() == 240, "Original retained");
 
-        // Astra Sweetener on existing cut.
-        QFile::remove(home + "/sweetened");
-        film.quickEdit("Evening snow", true, {}, "sweetener");
+        // The filmmaker's own shots, with one score under all of them.
+        const auto trackNamed = [&](const QString& name) {
+            return std::ranges::any_of(app.tracks(), [&](const QVariant& v) { return v.toMap()["label"] == name; });
+        };
+        film.quickEdit("Evening snow", true, {}, "story", 0, true, true);
         wait(app);
-        const auto pickClip = [&](int frame) {
-            app.selectClip(app.visibleParts(frame, frame + 1).first().toMap()["id"].toString());
-            wait(app);
-        };
-        check(app.sequenceId() != main && app.clipCount() == 2 && app.graphics()->items().size() == 2 &&
-                  QFileInfo::exists(home + "/sweetened"),
-              "Astra Sweetener creates a sweetened cut with timed layers");
-        pickClip(0);
-        const auto names = [&] {
-            QStringList list;
-            for (const auto& item : app.graphics()->items())
-                list << item.toMap()["name"].toString();
-            return list.join(", ");
-        };
-        check(names().contains("Evening Snow") && names().contains("Chapter One") &&
-                  !app.selectedPart()["keys"].toList().isEmpty(),
-              "Astra Sweetener places animated graphics on their track and moves the camera");
-        pickClip(app.duration() - 2);
-        check(app.selectedPart()["dissolve"].toInt() > 0 &&
-                  app.selectedPart()["audioCrossfade"].toInt() > 0,
-              "Astra Sweetener adds A/V crossfade across seam");
-
-        // Offline Sweetener on existing cut.
+        const auto kept = parts(false);
+        check(app.sequenceId() != main && app.duration() == 240 && kept.size() == 2 && kept[1]["at"] == 96 && app.graphics()->items().size() == 1,
+              "Keeping the shots changes neither their order nor their length");
+        check(film.score()["title"] == "Dusk" && trackNamed("Score") && parts(true).size() == 3 && told().contains("Dusk"),
+              "One composed score lies under the whole film on its own track");
+        const auto first = film.score()["clip"].toString();
+        QFile::remove(home + "/composed");
+        film.makeScore("Evening snow. Slower.", "chatgpt", true);
+        wait(app);
+        QFile composed(home + "/composed");
+        check(composed.open(QIODevice::ReadOnly) && composed.readAll().contains("Your earlier score") && parts(true).size() == 3 &&
+                  film.score()["clip"] != first,
+              "A revision starts from the notes already in the film and takes their place");
+        app.undo();
+        wait(app);
+        check(film.score()["clip"] == first, "One undo brings the earlier score back");
         app.switchCut(main);
         wait(app);
-        film.quickEdit("", false, {}, "sweetener");
+        film.quickEdit("Evening snow no composer", true, {}, "story", 0, false, true);
         wait(app);
-        check(app.sequenceId() != main && app.clipCount() == 2 && app.limiting(),
-              "Offline Sweetener enables limiter and preserves clips");
-        pickClip(app.duration() - 2);
-        check(app.selectedPart()["audioCrossfade"].toInt() > 0,
-              "Offline Sweetener adds audio crossfade");
+        check(!film.score().isEmpty() && told().contains("built-in"), "A film is never left without the score it was promised");
 
-        // 3-pass Director's cut + Sweetener.
+        // Everything again without a connection.
         app.switchCut(main);
         wait(app);
-        QFile::remove(home + "/reviewed");
-        QFile::remove(home + "/sweetened");
-        film.quickEdit("Evening snow director", true, {}, "story", 3, true, true);
+        film.setOnline(false);
+        film.quickEdit("", false, {}, "story", 0, true, true);
         wait(app);
-        check(app.sequenceId() != main && app.clipCount() == 2 && app.graphics()->items().size() == 3 &&
-                  QFileInfo::exists(home + "/reviewed") && QFileInfo::exists(home + "/sweetened"),
-              "3-pass Director's cut + Sweetener runs selection, review, and sweetener passes");
-        pickClip(0);
-        check(names().contains("Evening Snow"),
-              "3-pass cut carries Sweetener graphics");
-        pickClip(app.duration() - 2);
-        check(app.selectedPart()["dissolve"].toInt() > 0 &&
-                  app.selectedPart()["audioCrossfade"].toInt() > 0,
-              "3-pass cut carries Sweetener A/V crossfade");
+        check(app.duration() == 240 && parts(true).size() == 3 && !film.score().isEmpty() && app.limiting(),
+              "Levels and a score need no AI");
+        app.switchCut(main);
+        wait(app);
+        film.makeScore("Hopeful", "local");
+        wait(app);
+        const auto hopeful = film.score()["clip"];
+        check(app.sequenceId() == main && !hopeful.toString().isEmpty() && film.composers().size() == 1, "A score can be added to the open cut");
+        film.makeScore("Hopeful", "local", true);
+        wait(app);
+        check(parts(true).size() == 3 && film.score()["clip"] != hopeful, "Asking again replaces it");
+        app.undo();
+        wait(app);
+        app.undo();
+        wait(app);
+        film.setOnline(true);
 
         app.switchCut(main);
         wait(app);

@@ -7,8 +7,8 @@
   Plan shots, direct AI models, cut picture and sound, and export from one desktop editor.
 </p>
 <p align="center">
-  <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/Aureon.video-0.1.1-macOS-universal.dmg"><strong>Download for Mac</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.1.1">v0.1.1 release</a>
+  <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.2.0/Aureon.video-0.2.0-macOS-universal.dmg"><strong>Download for Mac</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.2.0">v0.2.0 release</a>
   &nbsp; · &nbsp; <a href="#your-first-movie">Get started</a>
   &nbsp; · &nbsp; <a href="#example-films">Example films</a>
   &nbsp; · &nbsp; <a href="docs/README.md">Documentation</a>
@@ -30,7 +30,7 @@
 
 ## Install on Mac
 
-1. Download the [universal Mac disk image](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/Aureon.video-0.1.1-macOS-universal.dmg).
+1. Download the [universal Mac disk image](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.2.0/Aureon.video-0.2.0-macOS-universal.dmg).
 2. Open the disk image and drag **Aureon.video** into **Applications**.
 3. Eject the disk and open **Aureon.video** from **Applications**. You can edit, play and export offline without an account.
 
@@ -45,7 +45,7 @@
 
 **Updates.** New versions [install themselves](docs/INSTALL.md#updates-and-removal) when you quit. You can turn that off in **Check for Updates**.
 
-[Installation and troubleshooting](docs/INSTALL.md) · [Download checksums](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/SHA256SUMS.txt) · [Build on Windows or Linux](docs/BUILD.md)
+[Installation and troubleshooting](docs/INSTALL.md) · [Download checksums](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.2.0/SHA256SUMS.txt) · [Build on Windows or Linux](docs/BUILD.md)
 
 ## Your first movie
 
@@ -100,6 +100,10 @@ Choose **Shots only** to edit the directions first, or use the button showing th
 
 Press <kbd>⌘</kbd> <kbd>J</kbd> to [ask for an edit](docs/GETTING-STARTED.md#ask-for-an-edit), or open **Words** to [cut by reading the transcript](docs/GETTING-STARTED.md#edit-by-reading).
 
+**Let Astra cut the film.** With ChatGPT connected, [Quick Edit](docs/GETTING-STARTED.md#make-a-tighter-cut) looks at frames of every shot and listens to its sound, then trims, joins and mixes a new version. Sounds overlap and lead into the next shot instead of stopping at each cut. Choose **Keep my shots** to polish a cut you made yourself.
+
+**Give it one score.** [Make a score](docs/GETTING-STARTED.md#give-the-film-one-score) in Sound writes music to the exact seconds of your cut and plays it with real recorded instruments, on its own track and under the voices. The built-in composer needs no account.
+
 Choose **Build starter cut** to arrange your shots on a new timeline. If the review appears, choose **Create new cut**. Your earlier cut stays available. Trim the picture in **Edit**, then choose **Next · Sound** to place cues and balance tracks.
 
 ## AI and privacy
@@ -136,13 +140,13 @@ Select a picture clip in **Edit**, then choose **Window → Color Footage**. Sta
 
 | Grade the picture | Balance the soundtrack |
 | :---: | :---: |
-| [![Advanced Color Footage controls and brightness histogram beside the balloon clip](docs/assets/advanced-color.png)](docs/assets/advanced-color.png) | [![The First Snow mixer with separate wind, footsteps and chimes tracks](docs/assets/sound-mixer.png)](docs/assets/sound-mixer.png) |
+| [![Advanced Color Footage controls and brightness histogram beside the balloon clip](docs/assets/advanced-color.png)](docs/assets/advanced-color.png) | [![The First Snow sound room with a score for the whole film and separate wind, footsteps and chimes tracks](docs/assets/sound-mixer.png)](docs/assets/sound-mixer.png) |
 
 Use **Window** to show or hide panels. Drag the divider between two panels to resize them. Choose **Detach** at the top right of a panel to move it to another screen. **Reattach** returns it to the editor. [Arrange your workspace](docs/GETTING-STARTED.md#arrange-your-windows).
 
 ## Example films
 
-[Download all three editable projects and MP4s](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/Aureon.video-0.1.1-examples.zip). Unzip the folder, choose **Open project** and select a whole `.aureon` folder. The stills below come from the released movies.
+[Download all three editable projects and MP4s](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.2.0/Aureon.video-0.2.0-examples.zip). Unzip the folder, choose **Open project** and select a whole `.aureon` folder. The stills below come from the released movies.
 
 | Golden Hour · 8 s | Before the Rain · 12 s | First Snow · 12 s |
 | :---: | :---: | :---: |
@@ -182,6 +186,6 @@ The C++20 edit model can be tested without Qt. The desktop app uses Qt Quick, SQ
 
 ## License
 
-Aureon.video’s original code and documentation are available under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) and [matching dependency sources](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/Aureon.video-0.1.1-third-party-sources.zip) for Qt, FFmpeg, x264 and other components.
+Aureon.video’s original code and documentation are available under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) and [matching dependency sources](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.2.0/Aureon.video-0.2.0-third-party-sources.zip) for Qt, FFmpeg, x264 and other components.
 
 [Back to the index](#index)

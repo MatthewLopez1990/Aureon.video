@@ -618,6 +618,7 @@ Rectangle {
             }
         }
     }
+    SharedSheet { id: shared; width: Math.min(520, parent.width - 36) }
     Sheet {
         id: direction
         width: Math.min(575, parent.width - 40)
@@ -626,7 +627,7 @@ Rectangle {
         property string provider: ""
         property string limit: ""
         function inspect(text, picker) {
-            direction.details = Film.resolve(text, picker.routeId);
+            direction.details = Film.resolve(text, picker.routeId, board.sound);
             direction.provider = picker.currentText;
             direction.limit = String(picker.selected.promptLimit || "");
             direction.open();
@@ -1582,10 +1583,21 @@ Rectangle {
                         }
                         Tick {
                             objectName: "autoLevelShots"
-                            text: "Auto-level generated audio (−16 LUFS)"
+                            text: "Even out the sound of new shots"
                             checked: Film.autoLevelAudio
                             onToggled: Film.autoLevelAudio = checked
-                            Hint { text: "Keep generated clips at a consistent loudness and lift soft drop-offs automatically without touching video frames." }
+                            Hint { text: "Shots with a voice are set to −16 LUFS and the rest to −24, so voices stay in front. The picture is not touched." }
+                        }
+                        Tool {
+                            objectName: "openShared"
+                            visible: !modelChoice.local
+                            Layout.fillWidth: true
+                            small: true
+                            glyph: "link"
+                            text: Film.sharedDirection.look ? "Same look and sound in every shot" : "Set one look and sound…"
+                            hint: (Film.sharedDirection.look ? "Look: " + Film.sharedDirection.look + ". " : "")
+                                  + (Film.sharedDirection.music ? "Shots may bring their own music." : "Shots come with natural sound and no music.")
+                            onClicked: shared.openShared()
                         }
                     }
                 }

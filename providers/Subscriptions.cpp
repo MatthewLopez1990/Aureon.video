@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <algorithm>
 
 namespace aureon::providers {
 using media::ensure;
@@ -42,8 +43,8 @@ QProcessEnvironment environment(const QString& name, const QString& profile) {
 } // namespace
 namespace client {
 Process::Process(const QString& executable, const QString& folder, const Gate& gate,
-                 const media::Work& task)
-    : profile(folder), program(executable), online(gate), work(task) {
+                 const media::Work& task, int seconds)
+    : profile(folder), program(executable), patience(seconds), online(gate), work(task) {
     ensure(!program.isEmpty() && QFileInfo(program).isAbsolute() && QFileInfo(program).isExecutable(),
            "Install or update the official client, then try connecting again.");
     ensure(scratch.isValid() && QDir().mkpath(profile) && !QFileInfo(profile).isSymLink(),
@@ -69,7 +70,7 @@ Process::~Process() {
 void Process::check() const {
     work.check();
     ensure(online && online->load(), "Aureon is offline. Allow connections first.");
-    ensure(elapsed.elapsed() < 300000, "The provider took too long. Check the account before retrying.");
+    ensure(elapsed.elapsed() < patience * 1000LL, "The provider took too long. Check the account before retrying.");
 }
 void Process::start(const QStringList& args) {
     check();
@@ -171,7 +172,10 @@ SdkReply claude(Process& cli, const SdkRequest& request) {
         QString::fromUtf8(QJsonDocument(request.schema).toJson(QJsonDocument::Compact)),
         "--system-prompt",
         request.instruction};
-    const auto result = QJsonDocument::fromJson(cli.finish(flags, request.material.toUtf8())).object();
+    QString material = request.material;
+    for (const auto& e : request.exhibits)
+        material += "\n\n" + e.label;
+    const auto result = QJsonDocument::fromJson(cli.finish(flags, material.toUtf8())).object();
     ensure(result["type"] == "result" && result["is_error"] == false &&
                result["structured_output"].isObject(),
            "Claude couldn’t finish this suggestion. Check the plan and try a shorter passage.");
@@ -197,7 +201,11 @@ SdkReply SdkClients::run(const SdkRequest& request, const Gate& gate, const medi
                    (request.action == SdkAction::Image || !request.schema.isEmpty()),
                "Review a passage of up to 7,500 characters first.");
     }
-    client::Process process(chat ? codex : claude, QDir(root).filePath(request.service), gate, work);
+    ensure(chat || std::ranges::all_of(request.exhibits, [](const Exhibit& e) { return e.image.isEmpty() && e.wav.isEmpty(); }),
+           "Connect ChatGPT to have your footage watched.");
+    // Watching and hearing a whole film takes several minutes.
+    client::Process process(chat ? codex : claude, QDir(root).filePath(request.service), gate, work,
+                            request.exhibits.isEmpty() ? 300 : 1200);
     return chat ? client::chatgpt(process, request, browse) : client::claude(process, request);
 }
 } // namespace aureon::providers

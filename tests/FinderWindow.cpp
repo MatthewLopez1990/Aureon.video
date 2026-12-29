@@ -45,6 +45,7 @@ void exercise(Studio& app, Screen ui) {
         QTest::qWait(100);
     };
     openTool("astra", "localCut");
+    openTool("compose", "makeScore");
     openTool("contrast settings", "applyAppearance");
     openTool("fade", "applyLevels");
     shortcut(ui, "logo");

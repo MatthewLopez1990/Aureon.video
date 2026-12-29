@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <algorithm>
 
 namespace aureon::providers::client {
 namespace {
@@ -138,7 +139,47 @@ QByteArray receiveTurn(Server& server, const QString& thread, const QString& tur
             output = item["text"].toString().toUtf8();
     }
 }
-QByteArray turn(Server& server, const SdkRequest& request, const Process& cli) {
+Object text(const QString& words) {
+    return {{"type", "text"}, {"text", words}, {"text_elements", QJsonArray{}}};
+}
+QString attach(const Process& cli, const QString& name, const QByteArray& bytes) {
+    QFile file(cli.directory() + "/" + name);
+    ensure(file.open(QIODevice::WriteOnly | QIODevice::NewOnly) && file.write(bytes) == bytes.size() &&
+               file.flush(),
+           "Couldn’t prepare the footage for Codex.");
+    return file.fileName();
+}
+bool canHear(Server& server, const QString& model) {
+    for (const auto& value : server.call("model/list", {}, true)["data"].toArray()) {
+        const auto entry = value.toObject();
+        if (entry["model"] == model)
+            return entry["inputModalities"].toArray().contains("audio");
+    }
+    return false;
+}
+void show(QJsonArray& inputs, const QList<Exhibit>& exhibits, bool hears, const Process& cli) {
+    qsizetype size = 0;
+    for (const auto& e : exhibits)
+        size += e.image.size() + e.wav.size() + e.label.size();
+    ensure(exhibits.size() <= 128 && size <= 160 * 1024 * 1024,
+           "This is too much footage to watch at once. Edit a shorter part.");
+    int number = 0;
+    for (const auto& e : exhibits) {
+        ++number;
+        inputs.append(text(e.label));
+        if (!e.image.isEmpty())
+            inputs.append(Object{{"type", "localImage"},
+                                 {"path", attach(cli,
+                                                 QString("shot-%1.%2").arg(number).arg(
+                                                     e.image.startsWith("\xff\xd8") ? "jpg" : "png"),
+                                                 e.image)},
+                                 {"detail", "high"}});
+        if (hears && !e.wav.isEmpty())
+            inputs.append(Object{{"type", "localAudio"},
+                                 {"path", attach(cli, QString("shot-%1.wav").arg(number), e.wav)}});
+    }
+}
+QByteArray turn(Server& server, const SdkRequest& request, const Process& cli, bool hears) {
     const auto opened = server.call("thread/start", {{"cwd", cli.directory()},
                                                      {"ephemeral", true},
                                                      {"modelProvider", "openai"},
@@ -152,29 +193,23 @@ QByteArray turn(Server& server, const SdkRequest& request, const Process& cli) {
         {"threadId", thread},
         {"approvalPolicy", "never"},
         {"sandboxPolicy", Object{{"type", "readOnly"}, {"networkAccess", false}}},
-        {"input", QJsonArray{Object{
-                      {"type", "text"}, {"text", request.material}, {"text_elements", QJsonArray{}}}}}};
+        {"input", QJsonArray{text(request.material)}}};
     if (!request.model.isEmpty())
         params["model"] = request.model;
     const bool image = request.action == SdkAction::Image;
     if (!image)
         params["outputSchema"] = request.schema;
-    if (request.highEffort)
-        params["effort"] = "high";
+    if (request.highEffort || !request.effort.isEmpty())
+        params["effort"] = request.effort.isEmpty() ? QString("high") : request.effort;
     auto images = request.extraSheets;
     if (!request.referencePng.isEmpty())
         images.prepend(request.referencePng);
     ensure(images.size() <= 12, "Too many edit sheets for this request.");
     auto inputs = params["input"].toArray();
-    for (int i = 0; i < images.size(); ++i) {
-        const auto& png = images[i];
-        QFile file(cli.directory() + QString("/frame-%1.png").arg(i + 1));
-        ensure(file.open(QIODevice::WriteOnly | QIODevice::NewOnly) && file.write(png) == png.size() &&
-                   file.flush(),
-               "Couldn’t prepare the guide frame for Codex.");
-        file.close();
-        inputs.append(Object{{"type", "localImage"}, {"path", file.fileName()}});
-    }
+    for (int i = 0; i < images.size(); ++i)
+        inputs.append(Object{{"type", "localImage"},
+                             {"path", attach(cli, QString("frame-%1.png").arg(i + 1), images[i])}});
+    show(inputs, request.exhibits, hears, cli);
     params["input"] = inputs;
     const auto id = server.call("turn/start", params)["turn"].toObject()["id"].toString();
     ensure(!id.isEmpty(), retry);
@@ -206,7 +241,9 @@ SdkReply chatgpt(Process& cli, const SdkRequest& request,
         return reply;
     ensure(request.action != SdkAction::Image || reply.images,
            "Codex does not offer image generation here. Open ChatGPT and import the saved image.");
-    reply.output = turn(server, request, cli);
+    const bool sounds = std::ranges::any_of(request.exhibits, [](const Exhibit& e) { return !e.wav.isEmpty(); });
+    reply.heard = sounds && canHear(server, request.model);
+    reply.output = turn(server, request, cli, reply.heard);
     return reply;
 }
 } // namespace aureon::providers::client

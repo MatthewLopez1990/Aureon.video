@@ -1,6 +1,7 @@
 #include "Checks.hpp"
 #include "creative/Assistant.hpp"
 #include "creative/FilmPlan.hpp"
+#include "creative/ShotWords.hpp"
 #include <QCoreApplication>
 #include <QJsonDocument>
 #include <QSet>
@@ -395,6 +396,101 @@ void handoff() {
           "App handoff includes a clear reply format");
     rejects([] { writingPrompt("unknown", "A wave."); }, "Unknown");
 }
+// Every shot goes to a model on its own, so each one has to carry what the whole film shares.
+void wholeFilmDirection() {
+    using namespace providers;
+    Book book;
+    const QString heron = "A weathered, pear-shaped tin heron with a riveted chest, fine rattling feathers and "
+                         "an extraordinarily slender, jointed neck ending in a tiny rounded reading lamp. "
+                         "No beak. Its neck can reach the top of the tallest house.";
+    const QString harbor = "A harbor town of crooked timber houses with visible iron braces, drifting chimney "
+                           "smoke, and shafts of diffuse silver light filtering through blue-gray morning fog.";
+    const auto add = [&](const QString& kind, const QString& name, const QString& notes, const QString& view) {
+        const auto id = book.addAsset(kind, name, notes);
+        if (!view.isEmpty())
+            book.approve(book.offer(id, view, QString(64, 'a'), "Test"));
+        return id;
+    };
+    add("Style", "Miniature Stopmotion", "Muted slate-blue palette with amber highlights.", "Look");
+    add("Set", "Crooked Quayside", harbor, "Wide");
+    add("Prop", "Signal Lantern", "A clear globe with a luminous golden rim.", {});
+    add("Character", "Marlow heron", heron, "Front");
+    const QString shot = "Wide, Miniature Stopmotion. In Crooked Quayside, Marlow heron waits "
+                         "beside a signal fire.";
+    const auto ask = [&](const QString& model, const QString& prompt) {
+        Request q;
+        q.route = model;
+        q.prompt = prompt;
+        q.seconds = 8;
+        return q;
+    };
+
+    const auto bound = bindShots({{"Heron", shot, 8, {}, {}}}, book, route("fal.muse2")).first().prompt;
+    check(bound.contains(harbor) && bound.contains("Marlow heron — A weathered") &&
+              bound.contains("top of the tallest house") && !bound.contains(".. "),
+          "A shot made from words describes everyone and everything named in it, in full");
+    check(bound.indexOf("Marlow heron —") < bound.indexOf("Crooked Quayside —"),
+          "The character comes first, so nothing pushes it out");
+    check(!bound.contains("golden rim"), "An everyday word from a prop's name does not call for the prop");
+
+    const auto sent = wordsFor(ask("fal.muse2", bound), book);
+    check(sent.startsWith(shot) && sent.count("Marlow heron —") == 1 &&
+              sent.contains("natural sound") && sent.contains("No music"),
+          "A model that always makes sound is asked for natural sound without a score");
+    check(wordsFor(ask("fal.muse2", sent), book) == sent, "Sending a saved request again adds nothing");
+
+    // Projects planned before this carried the first 180 characters of only two descriptions.
+    const auto old = shot + "\nMiniature Stopmotion — Muted slate-blue palette with amber highlights.. "
+                     "Crooked Quayside — " + harbor.left(140);
+    const auto mended = wordsFor(ask("fal.muse2", old), book);
+    check(mended.contains(harbor) && mended.contains(heron) && mended.count("Crooked Quayside —") == 1 &&
+              !mended.contains(".. "),
+          "An older shot gets its missing and shortened descriptions when it is made again");
+
+    const auto spoken = wordsFor(ask("fal.muse2", shot + " Narration: “No beak, no song.”"), book);
+    check(spoken.contains("same voice in every shot") && !sent.contains("same voice") && sent.contains("No narration"),
+          "Narrated shots all ask for one voice and the others ask for none");
+    book.shared = {"Soft amber light, fine film grain", "A calm woman in her fifties, close and dry", false};
+    const auto styled = wordsFor(ask("fal.muse2", shot + " Narration: “No beak, no song.”"), book);
+    check(styled.contains("Soft amber light, fine film grain") && styled.contains("A calm woman in her fifties"),
+          "The film's look and narrator go with every shot");
+    book.shared.music = true;
+    check(!wordsFor(ask("fal.muse2", shot), book).contains("No music"), "Shots may bring music when the film asks");
+    book.shared = {};
+
+    const auto band = wordsFor(ask("fal.muse2", "A street band plays a slow waltz in the rain."), book);
+    check(!band.contains("No music") && band.contains("No background score"),
+          "Music played in the scene is kept while a score is not added");
+    auto quiet = ask("fal.kling", shot);
+    check(!wordsFor(quiet, book).contains("natural sound"), "A silent request says nothing about sound");
+    quiet.nativeAudio = true;
+    check(wordsFor(quiet, book).contains("natural sound"), "A request with sound does");
+    check(wordsFor(ask("local.story", shot), book) == shot, "A storyboard on this computer keeps the plain words");
+
+    // A model with a short limit still gets the shot whole, then what matters most.
+    const auto tight = wordsFor(ask("runway.gen45", shot), book);
+    check(tight.size() <= route("runway.gen45").promptLimit() && tight.startsWith(shot) &&
+              tight.contains("Marlow heron — A weathered") && !tight.contains("filtering through blue-gr\n"),
+          "Descriptions shorten to fit the model");
+    const auto full = QString(980, 'x');
+    check(wordsFor(ask("runway.gen45", full), book) == full, "Nothing pushes the shot's own words over the limit");
+
+    // Pictures carry the look of whoever is in them. Only the others need words.
+    auto pictured = ask("fal.wan-reference", shot + "\n@MarlowHeron.front");
+    pictured.references = book.resolve(pictured.prompt);
+    const auto guided = wordsFor(pictured, book);
+    check(guided.contains("Character reference for Marlow heron") && !guided.contains("Marlow heron —") &&
+              guided.contains("Crooked Quayside — A harbor"),
+          "A reference model still learns about the places and things without a picture");
+    check(takeLoudness(ask("fal.muse2", shot)) == -24 &&
+              takeLoudness(ask("fal.muse2", shot + " Narration: “No beak, no song.”")) == -16 &&
+              takeLoudness(ask("fal.muse2", "Mara turns and whispers to the dog.")) == -16 &&
+              takeLoudness(ask("fal.sfx", "Soft wind")) == -16,
+          "Water and wind are not lifted to the level of a voice");
+    check(shortened("One two three. Four five six seven.", 20) == "One two three." &&
+              shortened("Alpha beta gamma delta", 12) == "Alpha beta" && shortened("Whole.", 20) == "Whole.",
+          "A shortened description ends at a sentence or a word");
+}
 void schema() {
     handoff();
     const auto initial =
@@ -463,6 +559,7 @@ int main(int argc, char** argv) {
         planning();
         faithfulShots();
         bindingAndScenes();
+        wholeFilmDirection();
         schema();
     });
 }

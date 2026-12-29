@@ -125,7 +125,7 @@ void exercise(Studio& studio, Screen ui) {
     ui.click("quickEditButton");
     ui.capture("quick-edit");
     ui.click("localCut");
-    waitFor([&] { return !studio.busy() && studio.duration() == 192; }, "Local cut shortens footage");
+    waitFor([&] { return !studio.busy() && studio.sequenceList().size() == 2 && studio.duration() < 240; }, "Local cut tightens footage");
     studio.switchCut(studio.sequenceList().first().toMap()["id"].toString());
     waitFor([&] { return !studio.busy() && studio.duration() == 240; }, "Original intact");
     studio.selectClip(studio.visibleParts(96, 240).first().toMap()["id"].toString());

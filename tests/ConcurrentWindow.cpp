@@ -215,6 +215,22 @@ void exercise(Studio& app, Screen screen, Provider& provider) {
           "Reviewing image matches saves no revision and orders nothing");
     film.prefer("motion", "fal.muse2");
     const auto shot = film.shots().last().toMap()["id"].toString();
+    w->resize(1280, 960);
+    screen.capture("shared-button");
+    screen.click("openShared");
+    screen.get("sharedLook")->setProperty("text", "Soft amber light, fine film grain");
+    screen.get("sharedNarrator")->setProperty("text", "A warm older woman, close and dry");
+    screen.capture("shared-look-and-sound");
+    screen.click("saveShared");
+    waitFor([&] { return !app.busy() && film.sharedDirection()["look"] == "Soft amber light, fine film grain"; },
+            "Save what every shot shares");
+    screen.click("previewSavedPrompt");
+    const auto told = screen.get("modelDirection")->property("text").toString();
+    check(told.contains("Soft amber light, fine film grain") && told.contains("No music, no score.") &&
+              told.contains("Robin — a bird in a straw hat.") && !told.contains("older woman") && provider.sent == 3,
+          "The preview shows the shared look and sound, and a narrator only where someone narrates");
+    screen.capture("shared-in-prompt");
+    screen.click("closeDirection");
     provider.go.release(1);
     film.generateVideos("fal.muse2", shot, {}, false);
     waitFor([&] { return !app.busy() && !film.working() && provider.sent == 4; },

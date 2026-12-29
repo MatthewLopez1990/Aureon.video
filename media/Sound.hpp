@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include "Engine.hpp"
 #include "core/edit/Speech.hpp"
 
@@ -19,6 +20,9 @@ QByteArray stitchAudioExtension(const QByteArray& original, const QByteArray& ex
 double momentary(const QByteArray& pcm, Sample start, Sample end);
 // ITU-R BS.1770-4 gated integrated loudness in LUFS for interleaved 16-bit stereo 48 kHz PCM.
 double integratedLoudness(const QByteArray& pcm, Sample start, Sample end);
+// How much of a voice lies in its low, middle and high part, in dB against the whole. The parts are the
+// ones a clip's equalizer changes.
+std::array<double, 3> toneOf(const QByteArray& pcm);
 // Normalize overall loudness and smoothly ride intra-clip drop-offs without pumping silence.
 QByteArray levelAudioPcm(const QByteArray& pcm, double targetLufs = -16.0, double maxBoostDb = 12.0,
                          double maxCutDb = 12.0);

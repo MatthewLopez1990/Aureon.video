@@ -2,9 +2,9 @@
 
 The [MIT License](LICENSE) covers Aureon.video’s original source and documentation. It does not relicense the tools, libraries or data listed here. Keep the applicable copyright, license and attribution files with redistributed copies.
 
-## macOS release 0.1.1
+## macOS release 0.2.0
 
-[Download the matching third-party sources](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/Aureon.video-0.1.1-third-party-sources.zip) from the [same release](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.1.1). The ZIP contains the five Qt source modules, FFmpeg, x264, the SQLite amalgamation, build recipes, source digests and notices. The editor’s source and build files are also available at [the version tag](https://github.com/MatthewLopez1990/Aureon.video/tree/v0.1.1).
+[Download the matching third-party sources](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.2.0/Aureon.video-0.2.0-third-party-sources.zip) from the [same release](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.2.0). The ZIP contains the five Qt source modules, FFmpeg, x264, the SQLite amalgamation, build recipes, source digests and notices. The editor’s source and build files are also available at [the version tag](https://github.com/MatthewLopez1990/Aureon.video/tree/v0.2.0).
 
 | Component | Use in this distribution | Terms and records |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ The [MIT License](LICENSE) covers Aureon.video’s original source and documenta
 | **FFmpeg and ffprobe 9.1** | Separate command-line executables built with GPL components enabled | [GNU GPL v2 or later](docs/notices/common/GPL-2.0.txt) and [FFmpeg license notes](docs/notices/common/FFmpeg.md) |
 | **x264 r3222** | Statically linked into the media tools for H.264 encoding. Copyright © 2003–2025 x264 project | [GNU GPL v2 or later](docs/notices/common/x264-COPYING.txt) |
 | **SQLite 3.55.0** | Upstream amalgamation, statically linked with loadable extensions disabled | [SQLite public domain dedication](https://www.sqlite.org/copyright.html) |
+| **VSCO 2: Community Edition** | Recorded orchestral instruments by Versilian Studios, trimmed, balanced and repacked in `assets/orchestra` for playing scores | [CC0 1.0 public domain dedication](https://creativecommons.org/publicdomain/zero/1.0/), from [sgossner/VSCO-2-CE](https://github.com/sgossner/VSCO-2-CE) |
 | **zlib** | System library for the Mac media tools | [zlib license](https://zlib.net/zlib_license.html) |
 
 This software is based in part on the work of the Independent JPEG Group. The FFmpeg JPEG routines are supplied without local source modifications. The bundled Qt notices identify additional authors, fonts, data files, codecs and libraries, including the FreeType Project. See [the component record](docs/DEPENDENCIES.md).
@@ -24,6 +25,6 @@ On Mac, choose **Show Package Contents** on the application in Finder and open `
 
 ## Artwork and services
 
-The Aureon.video name and mark identify this project. No trademark or endorsement rights are granted. The included film artwork was generated for Aureon.video using ChatGPT’s image model. [Prompts and reference relationships](docs/artwork/PROMPTS.md) accompany the images. The editor composites them with its own motion, weather and sound code. No third-party stock footage, downloaded fonts or model weights are included.
+The Aureon.video name and mark identify this project. No trademark or endorsement rights are granted. The included film artwork was generated for Aureon.video using ChatGPT’s image model. [Prompts and reference relationships](docs/artwork/PROMPTS.md) accompany the images. The editor composites them with its own motion, weather and sound code. Scores are played with the recorded instruments listed above. No third-party stock footage, downloaded fonts or model weights are included.
 
 Your own footage, uploads, provider credentials and service agreements remain separate from the project license. Consult the [provider guide](docs/PROVIDERS.md) before connecting any service.

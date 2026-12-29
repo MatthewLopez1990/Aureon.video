@@ -1,4 +1,4 @@
-# Component record for 0.1.1
+# Component record for 0.2.0
 
 [Documentation](README.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md) · [Release instructions](RELEASE.md)
 
@@ -12,6 +12,7 @@ Aureon uses Qt’s shared libraries and plugins, an embedded SQLite database and
 | [SQLite 3.55.0](https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip) | The [build script](../scripts/sqlite-mac.sh) verifies the SHA3-256 digest and compiles with `SQLITE_OMIT_LOAD_EXTENSION`. |
 | [FFmpeg 9.1](https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz) | The release archive was checked against the FFmpeg signing key. [Shared flags](../scripts/media-options.sh) disable networking, device access and protocol autodetection. Only file and pipe protocols are enabled. |
 | [x264 r3222](https://code.videolan.org/videolan/x264/-/tree/b35605ace3ddf7c1a5d67a2eb553f034aef41d55) | Built from a pinned source revision for each architecture and linked statically into FFmpeg and ffprobe. The [universal media build](../scripts/release/media.sh) uses Apple’s system zlib. |
+| [VSCO 2: Community Edition](https://github.com/sgossner/VSCO-2-CE) | Recorded orchestral instruments by Versilian Studios, CC0 1.0. [The packing script](../scripts/make-orchestra.py) trims, balances and encodes them into `assets/orchestra`, which is built into the app. |
 | Swift and OS frameworks | The helpers use [Foundation Models](https://developer.apple.com/documentation/foundationmodels/) and [Image Playground](https://developer.apple.com/documentation/imageplayground/imageplaygroundviewcontroller). System models, frameworks, credential stores and fonts come from the OS. |
 
 The media executables report GPL version 2 or later. Delivery includes H.264 with stereo AAC in MP4 or linear PCM in MOV. MJPEG frames and 16-bit PCM are used for previews. The packaged app uses native Qt multimedia for audio. The Qt FFmpeg plugin is excluded. See [FFmpeg’s licensing page](https://ffmpeg.org/legal.html) for details, including codec considerations for distributors.

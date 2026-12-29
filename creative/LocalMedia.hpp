@@ -2,7 +2,9 @@
 #include "media/Engine.hpp"
 namespace aureon::creative {
 QStringList soundChoices();
-void writeStereo(const QString& path, const QByteArray& pcm);
+// `note` is kept inside the file under a name of our own, where players do not look.
+void writeStereo(const QString& path, const QByteArray& pcm, const QByteArray& note = {});
+QByteArray noteIn(const QString& path);
 void writeSound(const QString& path, const QString& type, Sample samples, int seed,
                 const media::Work& work = {});
 void writeMotion(const QString& path, int frames, Rate rate, const std::function<QImage(int)>& draw,

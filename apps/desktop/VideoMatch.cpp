@@ -1,6 +1,7 @@
 #include "Film.hpp"
 #include "Studio.hpp"
 #include "creative/FilmPlan.hpp"
+#include "creative/ShotWords.hpp"
 #include "media/Codec.hpp"
 #include <QRegularExpression>
 #include <algorithm>
@@ -51,17 +52,9 @@ QString reasonFor(const Route& r, const Request& request) {
     return input + "  ·  " + r.format + "  ·  " + request.effectiveAspectRatio() +
            (request.nativeAudio ? "  ·  sound on" : "");
 }
-QString renderedPrompt(const Request& q, const creative::Book& book) {
-    const auto& model = route(q.route);
-    return expand(q.prompt, book, q.references, model);
-}
 // Carry the cut point, not an entire neighboring prompt or an extra image upload.
-QString linkDirection(const creative::Book& book, const creative::Shot& card, const QString& guide) {
-    QStringList lines;
-    lines << "Keep the same rendering style, subject proportions, palette and lighting. "
-             "Location sound and effects only, no music or score.";
-    if (!guide.trimmed().isEmpty())
-        lines << "Film direction: " + guide.simplified();
+QString linkDirection(const creative::Book& book, const creative::Shot& card) {
+    QStringList lines{"Keep the same rendering style, subject proportions, palette and lighting."};
     const creative::Shot* prior = nullptr;
     for (const auto& candidate : book.shots) {
         if (candidate.id == card.id)
@@ -157,13 +150,23 @@ Money choose(QList<Choices>& board, bool economy, Money room) {
 }
 } // namespace
 
-QString Film::continuityGuide() const {
-    return editor.settings.value("continuity/" + budgetKey()).toString();
+// Every shot is made on its own, so what the film shares is told to each of them.
+QVariantMap Film::sharedDirection() const {
+    // Earlier versions kept the look on one computer.
+    const auto look = book.shared.look.isEmpty()
+                          ? editor.settings.value("continuity/" + budgetKey()).toString()
+                          : book.shared.look;
+    return {{"look", look}, {"narrator", book.shared.narrator}, {"music", book.shared.music}};
 }
-void Film::setContinuityGuide(const QString& value) {
-    if (editor.editing() && value.size() <= 320 && value != continuityGuide()) {
-        editor.settings.setValue("continuity/" + budgetKey(), value);
-        emit continuityGuideChanged();
+void Film::shareDirection(const QString& look, const QString& narrator, bool music) {
+    try {
+        auto next = book;
+        next.share({look, narrator, music});
+        if (next.shared != book.shared)
+            mutate([shared = next.shared](creative::Book& changed, Project&) { changed.shared = shared; });
+        editor.settings.remove("continuity/" + budgetKey());
+    } catch (const std::exception& e) {
+        editor.fail(QString::fromUtf8(e.what()));
     }
 }
 QVariantMap Film::matchVideos(const QString& scope, const QString& id, bool sound, bool economy,
@@ -179,6 +182,8 @@ QVariantMap Film::matchVideos(const QString& scope, const QString& id, bool soun
         const bool draft = scope == "draft";
         const bool assets = scope == "assets";
         VideoReview review{creative::fresh(), book, {}, draft};
+        if (continuity)
+            review.next.share({direction, book.shared.narrator, book.shared.music});
         QStringList ids;
         if (draft) {
             ensure(writing && writing->kind == "shots" && canPlanShots() &&
@@ -254,7 +259,7 @@ QVariantMap Film::matchVideos(const QString& scope, const QString& id, bool soun
             for (const auto& ref : shot.references)
                 if (review.next.asset(ref.asset).kind == "Character")
                     actors.insert(ref.asset);
-            const auto linked = continuity ? linkDirection(review.next, card, direction) : QString();
+            const auto linked = continuity ? linkDirection(review.next, card) : QString();
             Choices row;
             for (const auto& r : catalog()) {
                 if (r.task != Task::Motion || !r.api() || r.unitCost < 0 || !available(r) ||
@@ -268,7 +273,7 @@ QVariantMap Film::matchVideos(const QString& scope, const QString& id, bool soun
                 bindAccount(req);
                 req.nativeAudio = sound;
                 auto sent = req;
-                sent.prompt = renderedPrompt(req, review.next);
+                sent.prompt = creative::wordsFor(req, review.next);
                 if (!explain(sent).isEmpty())
                     continue;
                 const bool ensemble = actors.size() > 1 && r.id == "fal.kling4-reference";
@@ -312,7 +317,7 @@ QVariantMap Film::matchVideos(const QString& scope, const QString& id, bool soun
                                     {"title", req.title},
                                     {"seconds", req.seconds},
                                     {"reason", option.reason},
-                                    {"prompt", renderedPrompt(req, review.next)},
+                                    {"prompt", creative::wordsFor(req, review.next)},
                                     {"references", describeRefs(req.references)}});
         }
         QVariantMap result{{"price", amount(total)}, {"rows", rows}};
@@ -344,7 +349,7 @@ void Film::generateMatched(const QString& token) {
     try {
         const auto first = review.requests.first().shot;
         const bool saveShots =
-            review.draft || std::ranges::any_of(review.requests, [this](const Request& request) {
+            review.draft || review.next.shared != book.shared || std::ranges::any_of(review.requests, [this](const Request& request) {
                 return request.revision != book.shot(request.shot).number();
             });
         enqueue(std::move(review.next), std::move(review.requests), saveShots,

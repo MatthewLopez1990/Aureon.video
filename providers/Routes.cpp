@@ -612,7 +612,7 @@ struct Subject {
                 return images.first() + " depicts " + asset->name + ".";
             return imageList() + " show the same " + asset->kind.toLower() + ", " + asset->name + ".";
         }
-        auto traits = traitLimit > 0 ? creative::referenceTraits(asset->notes).left(traitLimit).trimmed()
+        auto traits = traitLimit > 0 ? creative::shortened(creative::referenceTraits(asset->notes), traitLimit)
                                      : QString();
         while (!traits.isEmpty() &&
                (traits.endsWith('.') || traits.endsWith(',') || traits.endsWith(';')))
@@ -705,8 +705,8 @@ QString expandDirection(const QString& prompt, const creative::Book& book,
         return out.join('\n');
     };
     if (mode != ReferenceMode::References || maxChars <= 0)
-        return render(120);
-    for (int limit : {120, 60, 0}) {
+        return render(600);
+    for (int limit : {600, 300, 120, 60, 0}) {
         const auto candidate = render(limit);
         if (candidate.size() <= maxChars || limit == 0)
             return candidate;

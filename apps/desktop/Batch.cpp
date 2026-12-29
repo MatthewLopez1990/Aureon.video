@@ -1,5 +1,6 @@
 #include "Film.hpp"
 #include "Studio.hpp"
+#include "creative/ShotWords.hpp"
 #include "media/Codec.hpp"
 #include <algorithm>
 
@@ -31,9 +32,7 @@ void Film::enqueue(creative::Book next, QList<Request> requests, bool saveBook,
         if (const auto* prior = queue.pendingFor(q))
             return editor.fail(pendingMessage(*prior), prior->id);
         bindAccount(q);
-        if (const auto& r = route(q.route);
-            r.remote() && r.task == Task::Motion && !q.references.empty())
-            q.prompt = expand(q.prompt, next, q.references, r);
+        q.prompt = creative::wordsFor(q, next);
         const auto issue = conflict(q);
         ensure(issue.isEmpty(), issue);
     }

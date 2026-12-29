@@ -1,4 +1,5 @@
 #include "FilmPlan.hpp"
+#include "ShotWords.hpp"
 #include "media/Codec.hpp"
 #include <QHash>
 #include <QMap>
@@ -96,93 +97,11 @@ QString cueFor(const Asset& asset, const Route& model, const QString& direction,
     auto pin = bestFrame(asset, direction, matchStart, model.referenceMode);
     if (pin.isEmpty() || model.maxRefs > 0)
         return pin;
-    const auto detail = referenceTraits(asset.notes).left(180);
+    const auto detail = shortened(referenceTraits(asset.notes), 600);
     return detail.isEmpty() ? asset.name : asset.name + " — " + detail;
 }
 
-struct Subject {
-    const Asset* asset;
-    QRegularExpression mention;
-    bool approved;
-};
-QStringList nameTokens(const QString& name) {
-    static const QRegularExpression splitter(R"([^\p{L}\p{N}_]+)");
-    QStringList unique;
-    for (const auto& raw : name.split(splitter, Qt::SkipEmptyParts)) {
-        const auto token = raw.toLower();
-        if (!unique.contains(token))
-            unique << token;
-    }
-    return unique;
-}
-QList<Subject> buildSubjects(const Book& book) {
-    static const QSet<QString> stopwords{
-        "the", "and", "for", "with", "from", "into", "onto", "over", "under", "old", "new",
-        "young", "little", "big", "red", "blue", "dark", "dr", "mr", "mrs", "ms", "sir", "lady",
-        "captain", "king", "queen", "prof", "professor"};
-    QHash<QString, int> tokenCounts;
-    for (const auto& asset : book.assets)
-        for (const auto& token : nameTokens(asset.name))
-            ++tokenCounts[token];
-
-    QList<Subject> subjects;
-    for (const auto& asset : book.assets) {
-        const bool approved = std::ranges::any_of(
-            asset.versions, [](const View& v) { return v.approved && !v.removed; });
-        if (!approved && asset.kind != "Character")
-            continue;
-        QStringList forms;
-        QSet<QString> seen;
-        const auto addForm = [&](const QString& candidate) {
-            const auto trimmed = candidate.trimmed();
-            const auto key = trimmed.toLower();
-            if (!trimmed.isEmpty() && !seen.contains(key)) {
-                seen.insert(key);
-                forms << trimmed;
-            }
-        };
-        addForm(asset.name);
-        addForm(asset.alias);
-        for (const auto& token : nameTokens(asset.name))
-            if (token.size() >= 3 && !stopwords.contains(token) && tokenCounts.value(token) == 1)
-                addForm(token);
-        std::ranges::sort(forms, [](const QString& a, const QString& b) {
-            return a.size() > b.size();
-        });
-        QStringList escaped;
-        for (const auto& form : forms)
-            escaped << QRegularExpression::escape(form);
-        subjects.append(
-            {&asset,
-             QRegularExpression("(?<![\\p{L}\\p{N}_])(?:" + escaped.join('|') + ")(?![\\p{L}\\p{N}_])",
-                                QRegularExpression::CaseInsensitiveOption),
-             approved});
-    }
-    return subjects;
-}
-
-bool excludedSubject(const QString& text, const QRegularExpressionMatch& match) {
-    static const QRegularExpression before(
-        R"(\b(?:without|omit|excluding|exclude|avoid|remove|no|not|do not (?:include|show))\s+(?:(?:the|any)\s+)?$)",
-        QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression after(
-        R"(^\s+(?:is\s+)?(?:off[- ]?screen|absent|not (?:present|visible|shown|in frame))\b)",
-        QRegularExpression::CaseInsensitiveOption);
-    return before.match(text.left(match.capturedStart())).hasMatch() ||
-           after.match(text.mid(match.capturedEnd())).hasMatch();
-}
-
-int kindPriority(const QString& kind) {
-    if (kind == "Character")
-        return 0;
-    if (kind == "Set")
-        return 1;
-    if (kind == "Prop")
-        return 2;
-    return 3;
-}
-
-QString withReferences(QString text, const QList<Subject>& subjects, const Route& model,
+QString withReferences(QString text, const QList<NamedAsset>& subjects, const Route& model,
                        const Asset*& previous) {
     // Only bind subjects that appear in this action. A personal singular pronoun can continue
     // a single unambiguous character, never replacing another named character or firing on "it"/"they".
@@ -196,11 +115,14 @@ QString withReferences(QString text, const QList<Subject>& subjects, const Route
         bool approved;
     };
     QList<Mention> matched;
+    const bool words = !model.maxRefs;
     for (const auto& subject : subjects) {
+        if (!words && !subject.approved && subject.asset->kind != "Character")
+            continue;
         auto mentions = subject.mention.globalMatch(text);
         while (mentions.hasNext()) {
             const auto match = mentions.next();
-            if (excludedSubject(text, match)) {
+            if (ruledOut(text, match)) {
                 if (subject.asset == previous)
                     previous = nullptr;
                 continue;
@@ -230,7 +152,7 @@ QString withReferences(QString text, const QList<Subject>& subjects, const Route
     for (const auto& m : matched) {
         if (m.asset->kind == "Character") {
             ++totalActors;
-            if (m.approved)
+            if (m.approved || words)
                 soleApprovedActor = m.asset;
         }
         if (m.approved)
@@ -242,23 +164,23 @@ QString withReferences(QString text, const QList<Subject>& subjects, const Route
     // truncation would otherwise drop a character behind a set or prop.
     if (model.maxRefs > 0 && approved.size() > model.maxRefs) {
         std::ranges::stable_sort(approved, [](const Mention& a, const Mention& b) {
-            return kindPriority(a.asset->kind) < kindPriority(b.asset->kind);
+            return importance(*a.asset) < importance(*b.asset);
         });
         approved = approved.mid(0, model.maxRefs);
     }
 
+    if (words) {
+        QList<const Asset*> assets;
+        for (const auto& m : matched)
+            assets << m.asset;
+        return described(text, byImportance(assets), std::min(3500, model.promptLimit()));
+    }
     QStringList cues;
-    for (const auto& m : approved) {
-        const auto cue = cueFor(*m.asset, model, text, m.pos >= 0 ? m.pos : pronounPos);
-        if (!cue.isEmpty() && cue != m.asset->name)
+    for (const auto& m : approved)
+        if (const auto cue = cueFor(*m.asset, model, text, m.pos >= 0 ? m.pos : pronounPos); !cue.isEmpty())
             cues << cue;
-    }
-    if (!cues.empty()) {
-        if (model.maxRefs)
-            text += "\n" + cues.join(" ");
-        else
-            text += "\n" + cues.mid(0, 2).join(". ");
-    }
+    if (!cues.empty())
+        text += "\n" + cues.join(" ");
     return text;
 }
 
@@ -326,7 +248,7 @@ int fitDurationToRoute(int seconds, const Route& video) {
 
 namespace {
 ShotVersion finalizeShot(ShotVersion shot, const QStringList& constraints,
-                         const QList<Subject>& subjects, const Book& book, const Route& video,
+                         const QList<NamedAsset>& subjects, const Book& book, const Route& video,
                          const Asset*& previous, QString& prevScene) {
     if (shot.scene != prevScene)
         previous = nullptr;
@@ -379,7 +301,7 @@ QList<ShotVersion> bindShots(const QList<ShotVersion>& beats, const Book& book, 
                              const QString& story, const QSet<int>& directed, bool textOnly) {
     media::ensure(!beats.empty(), "Choose a playable film length.");
     QList<ShotVersion> output;
-    const auto subjects = textOnly ? QList<Subject>{} : buildSubjects(book);
+    const auto subjects = textOnly ? QList<NamedAsset>{} : assetNames(book);
     const auto constraints = constraintsFor(story);
     const Asset* previous = nullptr;
     QString prevScene;
@@ -438,7 +360,7 @@ QList<ShotVersion> fitShots(const QList<ShotVersion>& beats, const QList<int>& c
     media::ensure(!beats.empty() && !clips.empty(), "Choose a playable film length.");
     QList<ShotVersion> output;
     const int count = int(clips.size());
-    const auto subjects = buildSubjects(book);
+    const auto subjects = assetNames(book);
     const Asset* previous = nullptr;
     QString prevScene;
     const auto constraints = constraintsFor(story);

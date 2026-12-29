@@ -19,7 +19,7 @@ Sheet {
         strategy.currentIndex = 0;
         oneModel.checked = where !== "shot";
         sharedStyle.currentIndex = 0;
-        guide.text = Studio.editing ? Film.continuityGuide : "";
+        guide.text = Studio.editing ? Film.sharedDirection.look : "";
         refresh();
         open();
     }
@@ -102,11 +102,10 @@ Sheet {
                 Accessible.name: "Shared direction for every shot"
                 maximumLength: 320
                 onTextChanged: if (sheet.visible && oneModel.checked) sheet.refresh()
-                onEditingFinished: if (Studio.editing) Film.continuityGuide = text
             }
         }
         Note {
-            text: oneModel.checked ? "Uses one model across every shot, asks for sound effects without background music, and carries scene context from one shot to the next."
+            text: oneModel.checked ? "Uses one model across every shot, keeps this direction for the whole film, and carries scene context from one shot to the next."
                   : strategy.currentIndex === 0
                   ? "Prioritizes multi-character reference support, higher resolution and Pro models within your budget (preferring your chosen provider on ties)."
                   : "Uses the least expensive compatible option for each shot."
@@ -188,7 +187,6 @@ Sheet {
             enabled: !!sheet.plan.token && !Studio.readOnly && !Studio.busy && !Film.working
             hint: "Send the reviewed directions and images to the listed accounts."
             onClicked: {
-                if (oneModel.checked) Film.continuityGuide = guide.text;
                 Film.generateMatched(sheet.plan.token);
                 sheet.close();
             }

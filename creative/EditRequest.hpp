@@ -36,7 +36,7 @@ struct EditCut {
     std::function<bool(const Sequence&, const Clip&, double targetLufs, double& clipGainOut,
                        std::vector<VolumeKey>& keysOut)>
         levelClip = {};
-    // Optional color continuity callback supplied by the desktop app / CutPlan.
+    // Optional color continuity callback supplied by the desktop app.
     std::function<Edits(const Sequence&)> matchColor = {};
     QString audioNotes = {};
     QString visualNotes = {};

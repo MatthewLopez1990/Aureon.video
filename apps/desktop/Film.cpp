@@ -1,6 +1,7 @@
 #include "Film.hpp"
 #include "Studio.hpp"
 #include "creative/FilmPlan.hpp"
+#include "creative/ShotWords.hpp"
 #include "creative/LocalProvider.hpp"
 #include "creative/MotionCut.hpp"
 #include "media/Codec.hpp"
@@ -168,16 +169,20 @@ QVariantList Film::describeRefs(const References& refs) const {
     }
     return list;
 }
-QVariantMap Film::resolve(const QString& prompt, const QString& routeId) const {
+QVariantMap Film::resolve(const QString& prompt, const QString& routeId, bool sound) const {
     try {
         const auto pinned = book.resolve(prompt);
         const auto chosen = routeId.isEmpty() ? defaults()["motion"].toString() : routeId;
         const auto& model = providers::route(chosen.isEmpty() ? QStringLiteral("local.story") : chosen);
         const bool words = model.wordsOnly();
+        providers::Request sent;
+        sent.route = model.id;
+        sent.prompt = words ? creative::withoutPictures(book, prompt.trimmed()) : prompt.trimmed();
+        sent.references = words ? creative::References{} : pinned;
+        sent.nativeAudio = sound;
         return {{"refs", describeRefs(pinned)},
-                {"sent", words ? QVariantList{} : describeRefs(pinned)},
-                {"direction", words ? creative::withoutPictures(book, prompt.trimmed())
-                                    : providers::expand(prompt.trimmed(), book, pinned, model)},
+                {"sent", describeRefs(sent.references)},
+                {"direction", creative::wordsFor(sent, book)},
                 {"aspectRatio", book.aspectRatio},
                 {"referenceMode", referenceModeName(model.referenceMode)},
                 {"error", QString()}};

@@ -98,6 +98,7 @@ Studio::Studio(Paths config, QObject* parent)
     // Cast and caption checks can change even when an edit keeps the same sequence revision.
     connect(this, &Studio::timelineChanged, this, &Studio::invalidateFilmCheck);
     connect(production.get(), &Film::updated, this, &Studio::invalidateFilmCheck);
+    connect(this, &Studio::timelineChanged, production.get(), &Film::scoreChanged);
     connect(&transport, &Transport::warning, this, &Studio::notice);
 }
 Studio::~Studio() {

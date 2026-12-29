@@ -7,7 +7,7 @@ Item {
     id: tools
     required property var shell
     anchors.fill: parent
-    readonly property bool opened: levels.visible || quick.visible || picker.visible
+    readonly property bool opened: levels.visible || quick.visible || picker.visible || music.visible
     property url logo
     property bool removeLogo: false
     readonly property var chat: Film.subscriptions.find(row => row.id === "chatgpt")
@@ -30,7 +30,9 @@ Item {
         brief.text = "";
         lengthField.text = "";
         pace.currentIndex = 0;
-        method.currentIndex = 0;
+        quick.keep = false;
+        // Generated shots bring their own scraps of music. Filmed footage may not want any.
+        oneScore.checked = !!Film.score.title || Film.shots.length > 0;
         quick.base = Studio.revision;
         quick.cut = Studio.sequenceId;
         quick.project = Studio.folder.toString();
@@ -38,9 +40,16 @@ Item {
         shell.requestActivate();
         quick.open();
     }
-    function openSweetener() {
+    function openPolish() {
         openQuick();
-        pace.currentIndex = 3;
+        quick.keep = true;
+    }
+    function openScore() {
+        music.openScore();
+    }
+    ScoreSheet {
+        id: music
+        width: Math.min(560, tools.width - 36)
     }
     component Note: LabelText {
         Layout.fillWidth: true
@@ -172,42 +181,41 @@ Item {
         readonly property bool current: base === Studio.revision && cut === Studio.sequenceId && project === Studio.folder.toString()
         readonly property bool connected: Film.online && !!tools.chat?.connected && !!tools.chat?.installed
         onCurrentChanged: if (visible && !current) close()
-        readonly property bool detailed: method.currentIndex <= 1
-        readonly property bool sweetenAfter: method.currentIndex === 1
-        readonly property bool valid: (!lengthField.text || lengthField.acceptableInput) && brief.text.length <= 1600
-        readonly property string pacing: ["story", "highlights", "dialogue", "sweetener"][pace.currentIndex] || "story"
-        readonly property bool sweetenerMode: pacing === "sweetener"
+        property bool keep: false
+        readonly property bool valid: (keep || !lengthField.text || lengthField.acceptableInput) && brief.text.length <= 1600
+        readonly property string pacing: ["story", "highlights", "dialogue"][pace.currentIndex] || "story"
         width: Math.min(590, tools.width - 36)
         title: "Quick Edit"
         ColumnLayout {
             width: parent.width
             spacing: quick.compactSheet ? 8 : 12
+            RowLayout {
+                spacing: 8
+                Repeater {
+                    model: [["Edit my footage", false, "fullEdit"], ["Keep my shots", true, "keepShots"]]
+                    Tool {
+                        required property var modelData
+                        objectName: modelData[2]
+                        text: modelData[0]
+                        active: quick.keep === modelData[1]
+                        quiet: !active
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 10
+                        onClicked: quick.keep = modelData[1]
+                    }
+                }
+            }
             Note {
-                text: quick.sweetenerMode ? "Polishes your current cut in a new editable copy. Your original stays safe in the project bin."
-                                          : "Builds a new cut from your visible video and linked audio. Your original stays intact in the project bin."
+                text: quick.keep ? "Your shots, their order and their trims stay. Astra works on what joins them: sound that arrives early or rings on, levels, dissolves, hidden pops and matching color."
+                                 : "Astra watches and listens to every shot, then chooses, orders and trims them. It leads with sound, overlaps it, hides pops, dissolves where the story turns and matches color."
             }
             RowLayout {
-                LabelText {
-                    text: "GPT-6.3 Astra"
-                    color: Theme.teal
-                    font.weight: Font.DemiBold
-                    Layout.fillWidth: true
-                }
-                Choice {
-                    id: method
-                    objectName: "cutMethod"
-                    Accessible.name: "Astra editing passes"
-                    enabled: !quick.sweetenerMode
-                    model: ["Director’s cut · 2 passes", "Director’s cut + Sweetener · 3 passes", "Quick cut · 1 pass"]
-                    Layout.preferredWidth: 274
-                }
-            }
-            RowLayout {
+                visible: !quick.keep
                 Choice {
                     id: pace
                     objectName: "cutPace"
                     Accessible.name: "Pacing"
-                    model: ["Story", "Tight highlights", "Dialogue", "Sweetener"]
+                    model: ["Story", "Tight highlights", "Dialogue"]
                     Layout.preferredWidth: 190
                 }
                 Item { Layout.fillWidth: true }
@@ -226,80 +234,66 @@ Item {
                 }
                 LabelText { text: "sec"; color: Theme.secondary }
             }
+            Tick {
+                id: oneScore
+                objectName: "oneScore"
+                text: "One score for the whole film"
+            }
             Note {
-                text: quick.sweetenerMode ? "Keeps your current cut and polishes audio levels, crossfades, color continuity, keyframes and optional motion graphics."
-                      : quick.pacing === "dialogue" ? "Keeps longer performances and cuts at pauses. " + (Dialogue.wordCount ? "Uses the transcript to keep sentences whole."
-                                                                                                                           : "Make a transcript in Words first to keep sentences whole.")
-                      : quick.pacing === "highlights" ? "Favors decisive movement and a shorter runtime. Leaves room for the payoff."
-                      : "Follows the action, removes repetition and holds the ending."
+                Layout.leftMargin: 26
+                Layout.topMargin: -6
+                font.pixelSize: 12
+                text: oneScore.checked ? "New music is written to the finished cut. Music already inside a shot steps aside, so no shot has a score the next one lacks."
+                                       : "Shots keep whatever sound and music they came with."
             }
             TextBox {
                 id: brief
                 objectName: "cutBrief"
                 Layout.fillWidth: true
-                Layout.preferredHeight: quick.compactSheet ? 78 : 100
+                Layout.preferredHeight: quick.compactSheet ? 72 : 96
                 name: "Editing direction"
-                placeholder: quick.sweetenerMode
-                             ? "Polish notes? Try “Smooth audio drop-offs, add soft crossfades and match shot brightness.”"
-                             : "What matters most? Try “Open on the storm. Hold the rescue in one shot. End on the empty boat.”"
+                placeholder: quick.keep ? "Anything to fix or protect? Try “Hide the pop when the leaf lands. Let the water run under the next shot.”"
+                                        : "What matters most? Try “Open on the storm. Hold the rescue in one shot. End on the empty boat.”"
             }
             Note {
                 visible: !quick.valid
                 text: brief.text.length > 1600 ? "Shorten the direction to 1,600 characters." : "Enter 1–1,800 seconds or leave blank."
                 color: Theme.caution
             }
-            RowLayout {
-                Layout.fillWidth: true
-                LogoRow { existing: false }
-                Tool {
-                    objectName: "addStoryToCut"
-                    visible: !!Film.script.trim()
-                    text: "Add story"
-                    small: true
-                    enabled: !brief.text.includes(Film.script.trim())
-                    hint: "Add the saved story to the editable direction. Review it before sending."
-                    onClicked: {
-                        brief.text = (brief.text.trim() ? brief.text.trim() + "\n\n" : "") + Film.script.trim();
-                        brief.input.forceActiveFocus();
-                        brief.input.cursorPosition = 0;
-                    }
-                }
-            }
+            LogoRow { existing: false }
             Note {
-                text: quick.connected ? (quick.sweetenerMode ? "One request with sample frames plus audio level and color summaries for each clip."
-                                         : quick.sweetenAfter ? "Three requests: selects shots, refines the cuts, then runs a full Sweetener polish."
-                                         : quick.detailed ? "Two requests: selects the best shots, then reviews each cut point for smooth transitions."
-                                                          : "One request with preview frames from each clip.")
-                      + " Sends your notes, timing" + (Dialogue.wordCount ? ", transcript" : "") + " and raw preview frames from visible video tracks (including clips under overlays, up to 48 clips) to "
-                      + tools.chat.label + ". Audio files and your logo stay on this Mac."
+                objectName: "cutDisclosure"
+                text: quick.connected ? (oneScore.checked ? "Three" : "Two") + " requests to " + tools.chat.label
+                      + ": one to edit, one to check the result" + (oneScore.checked ? " and one to compose" : "")
+                      + ". They send frames and the sound of up to 64 visible shots, shot names and descriptions, the transcript, your direction and the saved story. File names and your logo stay on this device. It usually takes two to four minutes."
                       : "For AI editing, turn on online access and connect ChatGPT through Codex in Connections."
             }
             Note {
                 font.pixelSize: 12
-                text: quick.sweetenerMode ? "Offline sweeten balances audio levels, color and crossfades locally without AI."
-                                          : "Offline cut uses up to 4 seconds from the middle of each clip without using AI."
+                text: "Without AI, your shots stay in order. Their sound is overlapped and leveled, color is matched and places are joined with a dissolve."
             }
         }
         sheetFooter: RowLayout {
             width: parent.width
             Tool {
                 objectName: "localCut"
-                text: quick.sweetenerMode ? "Offline sweeten" : "Offline cut"
-                enabled: quick.current && !Studio.busy
-                onClicked: { quick.close(); Film.quickEdit("", false, tools.logo, quick.pacing); }
+                text: "Without AI"
+                hint: "Edit on this device. Nothing is sent."
+                enabled: quick.current && quick.valid && !Studio.busy
+                onClicked: {
+                    quick.close();
+                    Film.quickEdit(brief.text, false, tools.logo, quick.pacing, quick.keep ? 0 : Number(lengthField.text), quick.keep, oneScore.checked);
+                }
             }
             Tool {
                 objectName: "astraCut"
-                text: quick.sweetenerMode ? "Send & sweeten cut"
-                      : quick.sweetenAfter ? "Send & make director’s cut + sweeten"
-                      : quick.detailed ? "Send & make director’s cut"
-                      : "Send & make quick cut"
+                text: quick.keep ? "Send & polish my cut" : "Send & edit my film"
                 primary: true
                 Layout.fillWidth: true
                 enabled: quick.current && quick.connected && quick.valid && !Studio.busy
                 onClicked: {
                     quick.close();
-                    Film.quickEdit(brief.text, true, tools.logo, quick.pacing, Number(lengthField.text), quick.detailed, quick.sweetenAfter);
+                    Film.quickEdit(brief.text, true, tools.logo, quick.pacing, quick.keep ? 0 : Number(lengthField.text), quick.keep, oneScore.checked);
                 }
             }
         }

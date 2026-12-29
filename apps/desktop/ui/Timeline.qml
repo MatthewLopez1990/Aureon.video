@@ -706,7 +706,7 @@ Rectangle {
             text: timelineRoot.compactBar ? "AI cut" : "Quick Edit"
             glyph: timelineRoot.compactBar ? "" : "spark"
             accentTone: Theme.violet // The compact caption has no spark to say it is AI.
-            hint: "Create an editable cut with Astra or trim all clips offline."
+            hint: "Let Astra watch, hear and edit your film, or make a cut on this device."
             enabled: Studio.ready && !Studio.readOnly && !Studio.busy
             onClicked: timelineRoot.shell.dialogs.cutTools.openQuick()
         }

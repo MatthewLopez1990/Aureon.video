@@ -36,7 +36,20 @@ See [Studio](STUDIO.md) to add tracks, make motion videos from words, cut to a b
 
 ### Make a tighter cut
 
-Choose **Quick Edit → Director’s cut**. Enter a maximum length and a brief such as “Open on the rider approaching the bridge. Keep the jump in one continuous shot. End on the crowd’s reaction.” Select **Story** for continuity, **Tight highlights** for a faster montage or **Dialogue** to favor quieter audio boundaries. Watch the new cut and make manual adjustments. The project bin keeps the original. [Review exactly what Astra receives](PROVIDERS.md#quick-edit).
+Choose **Quick Edit**. Astra watches frames of every shot and listens to its real sound, then cuts the film: it trims weak starts and ends, chooses cuts and dissolves, brings sounds in early or lets them run on under the next shot, and sets every level so the narration stays in front.
+
+- **Edit my footage** chooses and trims the shots. **Keep my shots** leaves your picture cut alone and works on the transitions and the sound.
+- **Tell the story** keeps most of the footage. **Tight highlights** and **Dialogue** cut harder.
+- **One score for the whole film** removes the music that came with single shots and writes one piece for the cut. It is ticked for you when the project has generated shots.
+- Add a direction if you have one, such as “Open on the rider approaching the bridge. End on the crowd’s reaction.”
+
+It usually takes two to four minutes. The result is a new version, and the project bin keeps the original. **Without AI** makes a simpler pass on your computer. [Review exactly what Astra receives](PROVIDERS.md#quick-edit).
+
+### Give the film one score
+
+Open **Sound → Make a score**. Choose who composes: Astra through ChatGPT, Claude, or the composer built into Aureon, which needs no account. The music is written to the exact seconds of your cut and played by an orchestra of real recorded instruments inside the app. It gets its own **Score** track, changes where your story turns and drops under voices. Open it again to ask for a change, such as “Slower and softer until the strike, then silence.” The notes travel with the project, so a score can be changed later or on another computer.
+
+<img src="assets/score.png" width="480" alt="Your score, with a choice of composer and a field for what should change">
 
 ### Ask for an edit
 
@@ -197,9 +210,11 @@ Try **Window → Mixer** while editing to keep your picture, timeline and track 
 
 ## Match shots and sound
 
-**Before generating**, open **Shots → Match & link shots** for missing clips, or **Match with assets** for text directions that name your approved images. In the review, **One model** uses the same endpoint for every shot, even if a different model would score better on one shot. Try a shared direction such as “Soft watercolor, muted greens, cool morning light.” The editor remembers this line on this device for the project. To share the same palette reference, choose an approved Style image. Check the thumbnails and prices before generating. If there is no common model, change the lengths or references, or turn off One model.
+**Before generating**, open **Shots → Match & link shots** for missing clips, or **Match with assets** for text directions that name your approved images. In the review, **One model** uses the same endpoint for every shot, even if a different model would score better on one shot. Try a shared direction such as “Soft watercolor, muted greens, cool morning light.” The line stays with the project and goes with every shot made after it. To share the same palette reference, choose an approved Style image. Check the thumbnails and prices before generating. If there is no common model, change the lengths or references, or turn off One model.
 
-When linked, the prompts include the end of the preceding direction in the same scene and ask for environmental sound without music. Review these extra words before sending. The provider does not see the previous video. It can still vary the design or generate music. Direct generation outside the matching review uses the original shot settings.
+**One look and one sound.** Video models make each shot on its own, so Aureon tells every one of them the same things. In a shot’s settings choose **Set one look and sound** to describe the look and the narrator’s voice once for the whole film. Unless you allow it there, every shot that makes sound is asked for its natural sound with no music, so one shot never has a score while the next has none. Everyone and everything a shot names is described from its card in **Assets**, in full. Choose the **info** button beside **Generate video** to read exactly what will be sent.
+
+A linked set also includes the end of the preceding direction in the same scene. The provider does not see the previous video, so a model can still vary a design, change a voice or add music. Make another take of that shot, or let **Quick Edit** and one score cover the difference.
 
 **For existing clips**, assemble a cut and choose **Sound → Match shots & sound**. Choose the adjustments you want and select **Create matched cut**. The original timeline stays in the bin.
 
@@ -207,7 +222,7 @@ When linked, the prompts include the end of the preceding direction in the same 
 - **Level** reduces jumps in linked video sound and softens clip edges. Existing volume keys and manual gain settings take precedence.
 - **Split** processes audible linked video audio locally in stereo. Effects includes ambience, impacts and other sounds. Music estimates sustained tonal content. Voices, musical attacks and effects can bleed across tracks. Separately added cues stay in place. You need two unlocked lanes available after separating the video sound.
 - **Music** starts muted by default. In Mixer use **Solo** to check each track, **Mute** to silence it, and **Volume** to balance it. Select a single sound segment for per-clip changes. The WAV files contain the mix as it sounded when split. Redo the split from the original cut if you change the picture timing.
-- For a continuous soundtrack, enable **Soft keys** before making the new cut. It uses an additional track. Or choose **Import score** to place your own music at the start, then trim the ending if needed.
+- For a continuous soundtrack, tick **Add one score for the whole cut** before making the new cut, or use **Make a score** afterward. It uses an additional track. Or choose **Import score** to place your own music at the start, then trim the ending if needed.
 
 ## Add sound at the right moment
 

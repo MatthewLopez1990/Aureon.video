@@ -1,5 +1,7 @@
 #include "BundleProbe.hpp"
 #include "apps/desktop/Film.hpp"
+#include "media/Orchestra.hpp"
+#include "media/Sound.hpp"
 #ifdef __APPLE__
 #include <mach/mach.h>
 #endif
@@ -49,6 +51,24 @@ void verifyPanelControls(QQuickItem* root) {
 }
 } // namespace
 
+int verifyScore() {
+    QTextStream out(stdout);
+    try {
+        for (const auto& player : media::instruments()) {
+            const double pitch = (player.low + player.high) / 2;
+            const auto note = media::perform({{player.id, {{0, 1, pitch, .6}}}}, 2, .3);
+            if (note.size() != 2 * sampleRate * 4 || !(media::integratedLoudness(note, 0, note.size() / 4) > -50)) {
+                out << "Silent instrument " << player.id << Qt::endl;
+                return 2;
+            }
+        }
+    } catch (const std::exception& e) {
+        out << e.what() << Qt::endl;
+        return 2;
+    }
+    out << "SCORE_OK" << Qt::endl;
+    return 0;
+}
 void verifyConnections(QQuickWindow& window, Studio& studio) {
     // Exercise the actual bundled QML with an isolated project. Never start a provider.
     auto* root = window.contentItem();

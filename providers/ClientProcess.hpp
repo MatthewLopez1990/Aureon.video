@@ -7,7 +7,8 @@
 namespace aureon::providers::client {
 class Process {
   public:
-    Process(const QString& executable, const QString& profile, const Gate&, const media::Work&);
+    Process(const QString& executable, const QString& profile, const Gate&, const media::Work&,
+            int patience = 300);
     ~Process();
     void start(const QStringList& args);
     void send(const QByteArray& bytes);
@@ -19,6 +20,7 @@ class Process {
   private:
     void check() const;
     const QString program;
+    const int patience; // Seconds.
     Gate online;
     media::Work work;
     QTemporaryDir scratch;

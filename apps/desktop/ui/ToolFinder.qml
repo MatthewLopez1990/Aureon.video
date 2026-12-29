@@ -31,8 +31,9 @@ Sheet {
         ["addAudioTrack", "Add audio track", "Make room for a new sound below the mix.", "Timeline", "plus insert empty music lane"],
         ["handoff", "Hand off this cut", "Export a timeline or a report for another editor.", "Export", "edl otio cmx3600 handoff clips media markers chapters csv review html"],
         ["motionStudio", "Motion Studio", "Render scenes from a direction, or send a frame to a new shot.", "Shots", "procedural video local animate codex claude recipe generative"],
-        ["quickEdit", "Quick Edit", "Make a new cut with Astra or trim your timeline offline.", "Timeline", "AI auto edit footage sequence ChatGPT codex"],
-        ["sweetener", "Sweetener", "Polish an existing cut's audio levels, crossfades, color continuity and graphics.", "Timeline", "AI sweeten polish audio crossfade level color continuity graphics astra"],
+        ["quickEdit", "Quick Edit", "Let Astra watch, hear and edit your film, or make a cut on this device.", "Timeline", "AI auto edit footage sequence ChatGPT codex astra"],
+        ["polish", "Polish my cut", "Keep your shots. Overlap and level their sound, hide pops and match color.", "Timeline", "AI sweeten sweetener polish audio crossfade level color continuity j cut l cut consistent"],
+        ["score", "Make a score", "Have original music written for the whole cut, on its own track.", "Sound", "music compose composer soundtrack song orchestra piano astra claude underscore"],
         ["levels", "Clip fades", "Adjust picture fades, audio fades and clip volume.", "Timeline", "fade in out sound level gain mute clip volume"],
         ["transitions", "Transitions palette", "Drag and drop video, audio and A/V fades or dissolves onto the timeline.", "Timeline", "transition dissolve crossfade graphical drag drop"],
         ["link", "Link or unlink audio", "Detach audio from video for J and L cuts, or attach clips together.", "Timeline", "j cut l cut detach attach unlink sync"],
@@ -123,7 +124,7 @@ Sheet {
         Projects: "home", Story: "guide", Edit: "edit", Window: "pop", Viewer: "video", Timeline: "layers", Export: "export", Shots: "film",
         Graphics: "layers", Bin: "folder", Inspector: "settings", Assets: "image", Sound: "audio", Project: "folder", Layout: "layout", Help: "help", Settings: "settings"
     })
-    readonly property var assisted: ["idea", "quickEdit", "sweetener", "extend", "fix", "suggest", "motionStudio"]
+    readonly property var assisted: ["idea", "quickEdit", "polish", "score", "extend", "fix", "suggest", "motionStudio"]
     function mark(row) {
         return assisted.includes(row[0]) ? "spark" : marks[row[0]] || places[row[3]] || "search"
     }
@@ -216,7 +217,8 @@ Sheet {
         if (id === "import") return shell.dialogs.pick(false)
         if (id === "frame") return Studio.ready ? shell.dialogs.frameShape() : shell.tell("Add a playable clip first.")
         if (id === "quickEdit") return Studio.ready ? shell.dialogs.cutTools.openQuick() : shell.tell("Insert video on the timeline first.")
-        if (id === "sweetener") return Studio.ready ? shell.dialogs.cutTools.openSweetener() : shell.tell("Insert video on the timeline first.")
+        if (id === "polish") return Studio.ready ? shell.dialogs.cutTools.openPolish() : shell.tell("Insert video on the timeline first.")
+        if (id === "score") return Studio.ready ? shell.dialogs.cutTools.openScore() : shell.tell("Insert video on the timeline first.")
         if (!Studio.canTrim) return shell.tell("Select an unlocked clip first.")
         if (["slip", "slide", "roll"].includes(id)) return shell.dialogs.precision(id === "roll" ? "in" : id)
         if (id === "levels") return shell.dialogs.cutTools.openLevels()

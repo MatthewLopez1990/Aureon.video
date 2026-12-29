@@ -1,6 +1,6 @@
 # Aureon.video documentation
 
-[Back to the project](../README.md) · [Download for Mac](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.1.1/Aureon.video-0.1.1-macOS-universal.dmg) · [Release notes](../CHANGELOG.md)
+[Back to the project](../README.md) · [Download for Mac](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.2.0/Aureon.video-0.2.0-macOS-universal.dmg) · [Release notes](../CHANGELOG.md)
 
 Aureon.video is in **beta**. Expect bugs and changes between versions, and keep separate copies of your footage and projects.
 
@@ -48,7 +48,7 @@ Aureon.video is in **beta**. Expect bugs and changes between versions, and keep 
 | [Community guidelines](../CODE_OF_CONDUCT.md) | Respectful review, media permissions and reporting a concern |
 | [Developer setup](BUILD.md) | Mac, Windows, Debian, portable C++ tests and sample generation |
 | [Architecture](LOCAL-EDITOR.md) | Edit commands, media processing, local persistence, jobs and UI |
-| [Verification](VERIFICATION.md) | What was tested for 0.1.1, how, and what was not |
+| [Verification](VERIFICATION.md) | What was tested for 0.2.0, how, and what was not |
 | [Development checks](STUDIO-CHECKS.md) | Detailed test evidence for tracks, motion and the interface |
 | [Hands-on evaluation](ACCEPTANCE.md) | A repeatable first-use test and hardware checks |
 | [Mac release guide](RELEASE.md) | Universal build, installer artwork, disk image and publication checks |

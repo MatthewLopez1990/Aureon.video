@@ -58,12 +58,12 @@ Item {
             Tick {
                 id: score
                 objectName: "continuousScore"
-                text: "Add one continuous soft keyboard score"
+                text: "Add one score for the whole cut"
                 enabled: !match.linkedAudio || separate.checked
                 onToggled: if (checked) mute.checked = true
             }
             SetupNote {
-                text: score.checked ? "The Soft keys track covers the entire cut on its own track. Adjust the level in Mixer." :
+                text: score.checked ? "Written on this device and placed on its own Score track. Use Make a score to have one composed to the picture instead." :
                     "Prefer your own soundtrack? Use Import score after matching to start it at frame one."
             }
         }
@@ -333,6 +333,50 @@ Item {
                     anchors.margins: 13
                     anchors.topMargin: 4
                     spacing: 10
+                    // The music under the whole film.
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: music.implicitHeight + 20
+                        radius: 8
+                        color: Theme.well
+                        border.color: Theme.line
+                        RowLayout {
+                            id: music
+                            x: 12
+                            y: 10
+                            width: parent.width - 22
+                            spacing: 10
+                            Glyph { name: "audio"; size: 18; ink: Theme.gold }
+                            ColumnLayout {
+                                spacing: 2
+                                Layout.fillWidth: true
+                                LabelText {
+                                    objectName: "currentScore"
+                                    text: Film.score.title || "Score"
+                                    font.weight: Font.DemiBold
+                                    Layout.fillWidth: true
+                                }
+                                LabelText {
+                                    text: Film.score.title ? Film.score.about || "One piece of music under your whole cut."
+                                                           : "One piece of original music for the whole cut."
+                                    font.pixelSize: 12
+                                    color: Theme.secondary
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 2
+                                    Layout.fillWidth: true
+                                }
+                            }
+                            Tool {
+                                objectName: "openScore"
+                                text: Film.score.title ? "Change…" : "Make a score…"
+                                small: true
+                                primary: !Film.score.title
+                                hint: "Have Astra, Claude or this device write music for your film."
+                                enabled: Studio.ready && !Studio.busy && !Studio.readOnly
+                                onClicked: room.shell.dialogs.cutTools.openScore()
+                            }
+                        }
+                    }
                     GridLayout {
                         Layout.fillWidth: true
                         columns: width >= 330 ? 2 : 1

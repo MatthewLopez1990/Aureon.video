@@ -49,11 +49,12 @@ struct Noise {
         return (.07 * n + .23 * mid) * (.6 + .18 * tone(.47, t)) + .08 * low;
     }
 };
-void wavHeader(QFile& file, int bytes) {
+constexpr auto noteName = "aurn";
+void wavHeader(QFile& file, int bytes, int more = 0) {
     QDataStream stream(&file);
     stream.setByteOrder(QDataStream::LittleEndian);
     stream.writeRawData("RIFF", 4);
-    stream << quint32(36 + bytes);
+    stream << quint32(36 + bytes + more);
     stream.writeRawData("WAVEfmt ", 8);
     stream << quint32(16) << quint16(1) << quint16(2) << quint32(sampleRate) << quint32(sampleRate * 4)
            << quint16(4) << quint16(16);
@@ -61,12 +62,35 @@ void wavHeader(QFile& file, int bytes) {
     stream << quint32(bytes);
 }
 } // namespace
-void writeStereo(const QString& path, const QByteArray& pcm) {
+void writeStereo(const QString& path, const QByteArray& pcm, const QByteArray& note) {
     QFile file(path);
-    media::ensure(file.open(QIODevice::WriteOnly | QIODevice::NewOnly), "Cannot stage separated sound.");
-    wavHeader(file, int(pcm.size()));
-    media::ensure(file.write(pcm) == pcm.size() && file.flush(),
-                  "Not enough space for separated sound.");
+    media::ensure(file.open(QIODevice::WriteOnly | QIODevice::NewOnly), "Cannot stage this sound.");
+    QByteArray extra;
+    if (!note.isEmpty()) {
+        extra = noteName + QByteArray(4, 0) + note;
+        qToLittleEndian(quint32(note.size()), extra.data() + 4);
+        if (note.size() % 2)
+            extra += '\0';
+    }
+    wavHeader(file, int(pcm.size()), int(extra.size()));
+    media::ensure(file.write(pcm) == pcm.size() && file.write(extra) == extra.size() && file.flush(),
+                  "Not enough space for this sound.");
+}
+QByteArray noteIn(const QString& path) {
+    constexpr quint32 most = 8 << 20;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly) || file.read(4) != "RIFF" || !file.seek(12))
+        return {};
+    for (;;) {
+        const auto head = file.read(8);
+        if (head.size() < 8)
+            return {};
+        const auto size = qFromLittleEndian<quint32>(head.constData() + 4);
+        if (head.startsWith(noteName))
+            return size <= most ? file.read(size) : QByteArray{};
+        if (!file.seek(file.pos() + size + size % 2))
+            return {};
+    }
 }
 QStringList soundChoices() {
     return {"Wind", "Footsteps", "Impact", "Chimes", "Low pulse", "Rain"};

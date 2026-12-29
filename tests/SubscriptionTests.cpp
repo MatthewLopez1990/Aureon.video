@@ -20,12 +20,11 @@ void send(const Object& object) {
     const auto bytes = QJsonDocument(object).toJson(QJsonDocument::Compact);
     std::cout << bytes.constData() << std::endl;
 }
-QString mode(const QString& home) {
-    QFile file(home + "/mode");
-    if (file.open(QIODevice::ReadOnly))
-        return QString::fromUtf8(file.readAll());
-    return {};
+QByteArray contents(const QString& path) {
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray{};
 }
+QString mode(const QString& home) { return QString::fromUtf8(contents(home + "/mode")); }
 void remember(const QString& path, const QByteArray& text) {
     QFile file(path);
     check(file.open(QIODevice::WriteOnly) && file.write(text) == text.size(), "Fixture record");
@@ -67,6 +66,8 @@ int claude(const QStringList& args) {
         QTextStream input(stdin);
         const auto material = input.readAll();
         check(material.contains("Evening snow"), "Claude receives material on stdin");
+        if (material.contains("with exhibits"))
+            check(material.contains("Earlier notes"), "Longer notes follow the request");
         const bool motion = args.value(args.indexOf("--json-schema") + 1).contains("\"beats\"");
         if (motion)
             check(material.contains("orbit") && !material.contains("/Users/"),
@@ -77,6 +78,28 @@ int claude(const QStringList& args) {
                motion ? cinematicPlan("aurora") : Object{{"text", "Snow falls at dusk."}}}});
     }
     return 0;
+}
+// Two shots of the evening, the second one first, with their sounds overlapping.
+Object eveningCut(bool review) {
+    const auto cut = [](int clip, double in, double out, const char* join, const char* title) {
+        return Object{{"clip", clip}, {"in", in}, {"out", out}, {"join", join}, {"joinSeconds", .5}, {"sound", "bed"},
+                      {"lead", .5}, {"tail", 1}, {"slip", false}, {"level", 0}, {"hush", QJsonArray{}}, {"keep", QJsonArray{}},
+                      {"title", title}, {"logo", false}, {"why", "The light comes first."}};
+    };
+    Object plan{{"fadeUp", .5}, {"fadeDown", 1}, {"echoes", QJsonArray{}},
+                {"cuts", QJsonArray{cut(2, 2.5, review ? 5 : 6, "cut", "Snow"), cut(1, 0, 3, "dissolve", "")}}};
+    const auto log = [](int clip) {
+        return Object{{"clip", clip}, {"sees", "Snow at dusk"}, {"hears", "Wind"}, {"speech", QJsonArray{}}, {"music", false},
+                      {"look", "snow"}, {"flaws", ""}};
+    };
+    if (review) {
+        plan["verdict"] = "revise";
+        plan["notes"] = "The first shot stays too long.";
+    } else {
+        plan["plan"] = "Open on the light.";
+        plan["log"] = QJsonArray{log(1), log(2)};
+    }
+    return plan;
 }
 int codex(const QStringList& args) {
     const auto home = qEnvironmentVariable("CODEX_HOME");
@@ -118,6 +141,11 @@ int codex(const QStringList& args) {
         } else if (method == "account/logout") {
             remember(home + "/mode", "out");
             answer({});
+        } else if (method == "model/list") {
+            QJsonArray senses{"text", "image"};
+            if (state != "deaf")
+                senses.append("audio");
+            answer({{"data", QJsonArray{Object{{"model", "gpt-6.3-astra"}, {"inputModalities", senses}}}}});
         } else if (method == "modelProvider/capabilities/read") {
             answer({{"imageGeneration", state != "noImages"}});
         } else if (method == "thread/start") {
@@ -130,21 +158,52 @@ int codex(const QStringList& args) {
             const auto prompt = params["input"].toArray().at(0).toObject()["text"].toString();
             check(prompt.contains("Evening snow"), "Codex receives reviewed text");
             const auto inputs = params["input"].toArray();
-            if (prompt.contains("clipLengths")) {
-                const auto request = QJsonDocument::fromJson(prompt.toUtf8()).object();
-                bool refine = request.contains("selects");
-                const auto sheet = QImage(inputs.last().toObject()["path"].toString());
-                check(params["model"] == "gpt-6.3-astra" && inputs.size() == 2 &&
-                          sheet.height() == 2 * 130 &&
-                          sheet.width() == (prompt.contains("director") ? 8 : 4) * 192 &&
-                          !prompt.contains("Golden Hour") && !prompt.contains("/Users/"),
-                      "One labelled row per clip, no private names");
-                if (prompt.contains("director"))
-                    check(params["effort"] == "high" && request["targetFrames"] == 72,
-                          "Astra receives exact runtime in frames and high effort");
-                if (refine) {
-                    check(request["selects"].toArray().size() == 2, "Review actual chosen shots");
+            if (prompt.contains("with exhibits")) {
+                QStringList kinds;
+                for (const auto& value : inputs) {
+                    const auto item = value.toObject();
+                    kinds << item["type"].toString();
+                    if (item.contains("path"))
+                        check(QFileInfo(item["path"].toString()).canonicalPath() ==
+                                  QDir::current().canonicalPath(),
+                              "Exhibits stay in the disposable client directory");
+                    if (item["type"] == "localImage")
+                        check(item["detail"] == "high", "Frames are looked at closely");
+                    if (item["type"] == "localAudio")
+                        check(contents(item["path"].toString()) == "wav-data" &&
+                                  item["path"].toString().endsWith(".wav"),
+                              "A shot's sound arrives unchanged");
+                }
+                check(kinds.join(' ') == (state == "deaf"
+                                              ? "text text localImage text"
+                                              : "text text localImage localAudio text localAudio"),
+                      "Each shot is named, then shown, then heard");
+                check(inputs.at(1).toObject()["text"] == "Shot 1. The field" && params["effort"] == "medium",
+                      "A shot's name comes before its frames");
+            } else if (prompt.contains("filmmaker's direction")) {
+                // An editor watches and hears every shot, then the finished cut. A composer sees the film.
+                const auto wanted = params["outputSchema"].toObject()["properties"].toObject();
+                QStringList kinds;
+                QString told;
+                for (const auto& value : inputs) {
+                    kinds << value.toObject()["type"].toString().remove("local");
+                    told += value.toObject()["text"].toString();
+                }
+                check(params["model"] == "gpt-6.3-astra" && params["effort"] == "medium" && !told.contains("Golden Hour") &&
+                          !told.contains("/Users/") && !told.contains(".mp4"),
+                      "Footage is described without file names or places");
+                const auto order = kinds.join(' ');
+                if (wanted.contains("verdict")) {
+                    check(order == "text text Audio text Image", "The second look hears the whole mix and sees every join");
                     remember(home + "/reviewed", "second pass");
+                } else if (wanted.contains("cuts"))
+                    check(order == "text text Image Audio text Image Audio" && told.contains("Shot 2."),
+                          "Every shot is named, seen and heard");
+                else if (wanted.contains("sections")) {
+                    check(told.contains("Shots, by the second they start") &&
+                              order == (told.contains("Your earlier score") ? "text text Audio text Image" : "text text Image"),
+                          "A composer sees the film, and hears it when a score is revised");
+                    remember(home + "/composed", told.toUtf8());
                 }
             } else if (prompt.contains("suspects")) {
                 const auto request = QJsonDocument::fromJson(prompt.toUtf8()).object();
@@ -153,16 +212,6 @@ int codex(const QStringList& args) {
                           sheet.width() == 6 * 256 && request["frames"].toInt() > 0 &&
                           !prompt.contains("/Users/"),
                       "Numbered frames of one shot, with what the local check found");
-            } else if (prompt.contains("\"sweetener\"")) {
-                const auto request = QJsonDocument::fromJson(prompt.toUtf8()).object();
-                const auto sheet = QImage(inputs.last().toObject()["path"].toString());
-                check(params["model"] == "gpt-6.3-astra" && params["effort"] == "high" &&
-                          inputs.size() == 2 && sheet.width() == 8 * 192 && sheet.height() == 2 * 130 &&
-                          request["mode"] == "sweetener" && request.contains("audio") &&
-                          request.contains("visual") && !prompt.contains("Golden Hour") &&
-                          !prompt.contains("/Users/"),
-                      "Sweetener sends 8-column sheets and telemetry without private names");
-                remember(home + "/sweetened", "sweetener pass");
             } else if (prompt.contains("Skier") &&
                        (prompt.contains("profile") || prompt.contains("behind"))) {
                 check(inputs.size() == 2, "Supply the first generated identity as one guide frame");
@@ -216,16 +265,14 @@ int codex(const QStringList& args) {
                         ? R"({"method":"remake","remove":[],"from":0,"to":0,"prompt":"Evening snow falls as a box glides right in one smooth motion.","opening":"same","note":"The motion slips back and no frames can hide it."})"
                     : fields.contains("method")
                         ? R"({"method":"smooth","remove":[{"first":60,"count":4}],"from":0,"to":0,"prompt":"","opening":"same","note":"The motion goes back at frame 60."})"
-                    : fields.contains("steps")
-                        ? R"({"steps":[{"op":"level_audio","clip":0,"value":-16,"from":0,"to":0,"text":""},{"op":"av_crossfade","clip":2,"value":0.5,"from":0,"to":0,"text":""},{"op":"match_color","clip":0,"value":0,"from":0,"to":0,"text":""},{"op":"motion_key","clip":1,"value":0,"from":0,"to":0,"text":"zoom_in"},{"op":"title","clip":2,"value":0,"from":0,"to":0,"text":"Evening Snow"},{"op":"graphic","clip":0,"value":0,"from":0,"to":1,"text":"chapter | Chapter One | palette=mint"}]})"
-                    : fields.contains("edits") && prompt.contains("bad review")
-                        ? R"({"edits":[{"take":42,"head":0,"tail":0}]})"
-                    : fields.contains("edits")
-                        ? R"({"edits":[{"take":1,"head":2,"tail":1},{"take":2,"head":1,"tail":2}]})"
-                    : fields.contains("cuts") && prompt.contains("invalid")
-                        ? R"({"cuts":[{"clip":1,"first":10,"length":200,"volume":75,"title":"Snow","logo":false}]})"
+                    : fields.contains("cuts") && (prompt.contains("invalid") || (prompt.contains("bad review") && fields.contains("verdict")))
+                        ? R"({"verdict":"revise","cuts":[{"clip":42,"in":0,"out":1}],"echoes":[]})"
                     : fields.contains("cuts")
-                        ? R"({"cuts":[{"clip":2,"first":10,"length":60,"volume":75,"title":"Snow","logo":false},{"clip":1,"first":0,"length":40,"volume":100,"title":"","logo":false}]})"
+                        ? QString::fromUtf8(QJsonDocument(eveningCut(fields.contains("verdict"))).toJson())
+                    : fields.contains("sections") && prompt.contains("no composer")
+                        ? R"({"title":"Nothing","sections":[]})"
+                    : fields.contains("sections")
+                        ? R"({"title":"Dusk","about":"Slow and hopeful.","room":0.5,"players":[{"instrument":"felt","level":1,"pan":0}],"sections":[{"name":"One","start":0,"bars":2,"beats":4,"parts":[{"player":1,"notes":"1:1 D4,A4 4 5; 2:1 F4 4 4"}]}]})"
                     : fields.contains("shots")
                         ? R"({"shots":[{"title":"Sky","action":"Snow above the pines","seconds":5},{"title":"Lane","action":"Footprints in snow","seconds":5},{"title":"Light","action":"Dawn","seconds":5}]})"
                     : fields.contains("references")
@@ -310,6 +357,17 @@ void exercise(const QString& service) {
     changed.binding = QString(64, '1');
     rejects([&] { clients.run(changed, gate, {}); }, "changed");
     if (chat) {
+        auto watched = draft;
+        watched.material = "Evening snow, with exhibits";
+        watched.model = "gpt-6.3-astra";
+        watched.effort = "medium";
+        watched.exhibits = {{"Shot 1. The field", "png-data", "wav-data"}, {"Shot 2. The gate", {}, "wav-data"}};
+        check(clients.run(watched, gate, {}).heard, "Astra hears the footage");
+        simulate("deaf");
+        check(!clients.run(watched, gate, {}).heard, "A model without ears is not sent sound");
+        simulate("ready");
+        watched.exhibits.fill({"Shot", "png-data", {}}, 200);
+        rejects([&] { clients.run(watched, gate, {}); }, "at once");
         SdkRequest image{service, SdkAction::Image, account.binding, "Evening snow",
                          "Create one image."};
         simulate("noImages");
@@ -338,6 +396,14 @@ void exercise(const QString& service) {
         check(timer.elapsed() < 4500, "Closing a stalled request stops the child process");
     }
     simulate("ready");
+    if (!chat) {
+        auto watched = draft;
+        watched.exhibits = {{"Shot 1", "png-data", {}}};
+        rejects([&] { clients.run(watched, gate, {}); }, "ChatGPT");
+        watched.material = "Evening snow, with exhibits";
+        watched.exhibits = {{"Earlier notes"}};
+        clients.run(watched, gate, {});
+    }
     clients.run({service, SdkAction::SignOut}, gate, {});
     check(mode(home) == "out", "Disconnect only the Aureon profile");
     rejects([&] { clients.run(draft, gate, {}); }, "subscription");

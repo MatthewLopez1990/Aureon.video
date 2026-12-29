@@ -52,16 +52,22 @@ An unavailable system credential store blocks saving. For the broker, use an HTT
 
 ## Quick Edit
 
-Start in **Edit → Quick Edit**. For a recut, select your original full-length assembly in the project bin first. This gives the editor the most footage to choose from. Both Astra options use GPT-6.3 Astra through the connected ChatGPT account. Subscription limits apply.
+Start in **Edit → Quick Edit**. To recut from everything you have, open your original full-length assembly in the project bin first. The AI edit uses GPT-6.3 Astra through the connected ChatGPT account, and its subscription limits apply.
 
-- **Director’s cut** makes up to two requests. Astra first selects an assembly. It then reviews new samples from the actual selections and can shorten, reorder or omit them. If the second reply is unusable, Aureon identifies the saved first pass. Cancelling before commit leaves the cut alone.
-- **Quick cut** makes one request. Both options check blank edges, repeated source ranges and very short fragments locally. Nearby skips within a continuous take are candidates for removal. **Story** emphasizes continuity, **Tight highlights** allows shorter beats and **Dialogue** looks locally for quieter sound near the edges. With a transcript, edges move off a word instead of cutting through it. Review words and lip sync before export.
-- **Max length** sets a ceiling of 1–1,800 whole seconds. Leave it blank for flexible timing. The cut can be shorter if the material does not support the requested length. **Add story** inserts the saved text into your editable brief. Trim the text to 1,600 characters and check it before sending.
-- **Offline cut** keeps up to four seconds from the center of each visible picture in timeline order and puts any chosen logo throughout. It ignores the AI controls.
+- **The edit** makes two requests. In the first, Astra looks at a sheet of frames from every shot, listens to its real sound, logs what happens and what is heard, and plans the cut. Aureon builds that cut on a copy. In the second, Astra checks pictures of every join together with the finished sound and corrects what it finds. If the second reply cannot be used, the first plan stands and the result says so.
+- **What it can do.** Trim and order shots, cut, dissolve or dip to black, start a shot’s sound before its picture or let it run on after, put overlapping sounds on two tracks, reuse a sound elsewhere, duck a pop, and set each sound as voice, effect or background. Aureon checks every value, keeps cuts out of words, balances loudness and matches color between shots that share a place.
+- **Keep my shots** returns every shot once, in your order, with your in and out points. Only the joins and the sound change.
+- **Max length** sets a ceiling of 1–1,800 whole seconds. Leave it blank for flexible timing.
+- **One score for the whole film** adds one request to compose it. If that fails, the built-in composer writes the score and the result says so.
+- **Without AI** keeps your shots in order, overlaps and levels their sound, matches color and joins places with a dissolve. Nothing is sent.
 
-**What is sent.** Astra receives the editing direction, pacing, timing, frame rate, grouped source numbers, logo availability and ungraded source samples from clips on visible video tracks, including clips under overlays. Director’s cut sends eight thumbnails per input clip and eight per proposed selection. Quick cut sends four per input clip. There is a 48-input limit. Grades, crops and other overlays do not obscure the source samples. Remove sensitive footage or hide its track first. If you made or imported a transcript, its words and timing go too, shortened to fit. Audio, logo files, filenames and paths stay local. The story only goes along if you put it in the direction.
+**What is sent.** Frames and the sound of up to 64 visible shots, their names and descriptions, the frame rate, the transcript, your direction and the saved story. Grades, crops and overlays do not hide the source frames. Remove sensitive footage or hide its track first. File names, paths and your logo stay on this device. Words are transcribed on this computer first when a transcript is missing.
 
-**What is saved.** A new picture track with linked sound becomes an editable version. The original retains its layers, separate music tracks and markers. Switch versions in the project bin. Nothing is exported automatically.
+**What is saved.** A new version in the project bin. The original keeps its layers, music tracks and markers. Nothing is exported.
+
+## Scores
+
+**Sound → Make a score** asks a composer for notes, not for a recording. Astra receives one small frame from every shot. Astra and Claude both receive your direction, the saved story, what each shot shows, when it starts and when someone speaks. A change to a score also sends the current notes, and Astra hears the film’s sound. The reply is a list of notes that Aureon checks and plays on your computer with the instruments inside the app. The notes are stored in the score’s sound file inside the project. **Built in · no AI** writes a simpler score from your cuts and sends nothing.
 
 ## Change a finished shot
 

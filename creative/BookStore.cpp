@@ -197,6 +197,10 @@ QByteArray Book::encode() const {
                                    {"origin", cover.origin}});
         root.insert("covers", pictures);
     }
+    if (shared != SharedDirection{})
+        root.insert("shared", Object{{"look", shared.look},
+                                     {"narrator", shared.narrator},
+                                     {"music", shared.music}});
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 Book Book::parse(const QByteArray& bytes) {
@@ -209,6 +213,8 @@ Book Book::parse(const QByteArray& bytes) {
     for (const auto& entry : list(root, "scripts"))
         book.scripts.append(entry.toString());
     book.drafting = root["drafting"].toBool();
+    const auto shared = root["shared"].toObject();
+    book.shared = {shared["look"].toString(), shared["narrator"].toString(), shared["music"].toBool()};
     for (const auto& value : list(root, "assets")) {
         const auto a = value.toObject();
         Asset asset{a["id"].toString(),    a["kind"].toString(),  a["name"].toString(),

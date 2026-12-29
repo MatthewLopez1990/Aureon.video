@@ -1,18 +1,18 @@
-# Verification for 0.1.1
+# Verification for 0.2.0
 
 [Documentation](README.md) · [Installation](INSTALL.md) · [Release process](RELEASE.md) · [Hands-on checklist](ACCEPTANCE.md)
 
-This page says what was checked before 0.1.1 was published, on what, and what nobody has checked yet. It is a beta. Aureon was developed privately in December 2026 before the first public version, 0.1.0. Results from that period are labeled as development checks.
+This page says what was checked before 0.2.0 was published, on what, and what nobody has checked yet. It is a beta. Aureon was developed privately in December 2026 before the first public version, 0.1.0. Results from that period are labeled as development checks.
 
 ## The release build
 
-The native 0.1.1 build passed all 119 tests on an Apple silicon Mac mini with macOS 27.2.1 and Qt 6.10.2, and QML lint reported no warnings. The tests run with outside networking denied. The five portable edit-model tests and the Go broker tests passed separately.
+The native 0.2.0 build passed all 124 tests on an Apple silicon Mac mini with macOS 27.2.1 and Qt 6.10.2, and QML lint reported no warnings. The tests run with outside networking denied. The six portable edit-model tests and the Go broker tests passed separately.
 
-Apple accepted the Developer ID application and the universal disk image with no reported issues. Both stapled tickets and the Gatekeeper checks passed. The [installer check](../tests/release/check-dmg.sh) covered 53 universal binaries, the Finder install guide, launch after ejection, and offline sample and example exports on Apple silicon and under Rosetta.
+Apple accepted the Developer ID application and the universal disk image with no reported issues. Both stapled tickets and the Gatekeeper checks passed. The [installer check](../tests/release/check-dmg.sh) covered 53 universal binaries, the Finder install guide, launch after ejection, a note from every built-in instrument, and offline sample and example exports on Apple silicon and under Rosetta.
 
-The 0.1.1 universal DMG has SHA-256 `f64c76c9699bf402e09ca485019e69b12e2b73393d0983b3cf8ba6d8daaa2682`.
+The 0.2.0 universal DMG has SHA-256 `985362addbc8d2e5ae6fe8d2fc3435f6e6dfe70f85f82e0ef9da2529a4169daa`.
 
-ChatGPT and the video services were simulated in these tests. No live generation was made and nothing was charged. This release is for Mac only.
+ChatGPT and the video services were simulated in these tests. Quick Edit and Scores were also run for real through a ChatGPT plan, on copies of one project: three full edits, two edits that kept the shots, and one revision of a score. Astra then watched and heard the exported films without knowing which one a person had cut. It scored the hand-made cut 6.5 out of 10 and the automatic cuts between 6 and 7. One film and one judge say little about other footage. No picture or video was generated, and nothing beyond the plan was charged. This release is for Mac only.
 
 ### Updates
 
@@ -22,7 +22,7 @@ ChatGPT and the video services were simulated in these tests. No live generation
 
 | Area | What was checked |
 | --- | --- |
-| Sanitizers | AddressSanitizer and UndefinedBehaviorSanitizer runs covered the C++ code throughout development. They were not repeated on the final build. LeakSanitizer was off. Qt, Swift and the media tools are not instrumented. |
+| Sanitizers | AddressSanitizer and UndefinedBehaviorSanitizer runs covered the C++ code throughout development. For 0.2.0 they covered the tests for Quick Edit, scores, shot directions and the subscription clients. LeakSanitizer was off. Qt, Swift and the media tools are not instrumented. |
 | Existing projects | 600 projects written by an earlier build reopened without differences. Copies of ten real projects kept their clips through the whole undo history and back. |
 | Playback | A five-minute, 1,000-clip timeline submitted all 7,200 frames with no audio underruns on an idle Mac mini. Busy computers skip preview frames. [More measurements](STUDIO-CHECKS.md#reproduce-the-checks) |
 | Live services | One ChatGPT plan image and one three-second fal Kling 3 clip were made in an approved test. One result says little about other prompts, accounts or services. |

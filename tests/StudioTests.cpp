@@ -78,7 +78,7 @@ void stemCut(const QString& fixture) {
     editor.matchCut(true, true, true, true, true);
     wait(editor);
     check(editor.tracks().size() == 4 && editor.clipCount() == 7 &&
-              editor.tracks().last().toMap()["contents"] == "Soft keys" && editor.duration() == 240,
+              editor.tracks().last().toMap()["label"] == "Score" && editor.duration() == 240,
           "Two editable parts per stem plus one continuous score across the cut");
     editor.exportMovie(QUrl::fromLocalFile(temp.filePath("Matched.mp4")));
     waitFor([&] { return !editor.exporting(); }, "Export matched cut", 60000);

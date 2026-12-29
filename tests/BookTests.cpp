@@ -255,6 +255,13 @@ void aspectAndScenePersistence(const QString& root) {
     book.store(*project);
 
     auto reopened = Book::open(*project);
+    book.share({"  Soft amber light,\n fine grain ", "A calm woman, close and dry", true});
+    const auto together = Book::parse(book.encode()).shared;
+    check(together == SharedDirection{"Soft amber light, fine grain", "A calm woman, close and dry", true} &&
+              Book::parse(legacy.encode()).shared == SharedDirection{} && !legacy.encode().contains("shared"),
+          "What every shot shares stays with the project, and older projects stay as they were");
+    rejects([&] { book.share({QString(321, 'x'), {}, false}); }, "320");
+    rejects([&] { book.share({"Like @River.front", {}, false}); }, "images");
     check(reopened.aspectRatio == "9:16" &&
               reopened.shot(shotId).current().scene == "Scene 1 · Pier",
           "Aspect ratio and scene labels survive round-trip");

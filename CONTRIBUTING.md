@@ -14,7 +14,7 @@ For a playback or export issue, include the container, codec, frame rate, clip l
 
 **Example of a useful report**
 
-> On 0.1.1 for Mac, I opened Try a sample, trimmed to eight seconds and saved an MP4. I expected Show in folder to select that MP4. Finder opened the folder with no selection. It happened twice with a new project.
+> On 0.2.0 for Mac, I opened Try a sample, trimmed to eight seconds and saved an MP4. I expected Show in folder to select that MP4. Finder opened the folder with no selection. It happened twice with a new project.
 
 That example illustrates the level of detail. It does not describe a confirmed defect.
 

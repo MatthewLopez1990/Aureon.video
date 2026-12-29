@@ -36,7 +36,22 @@ QString referenceTraits(QString notes) {
     notes = withoutExclusions(notes);
     notes.replace(list, " ").replace(format, " ").replace(closeup, " ").replace(wide, " ");
     notes.replace(filler, " ");
+    static const Regex joint(R"(^\s*(?:of|showing)\s+)", ignoreCase); // "Three views of a bird"
+    notes.remove(joint);
     return notes.simplified();
+}
+QString shortened(const QString& text, int limit) {
+    if (text.size() <= limit)
+        return text;
+    static const Regex sentence(R"([.!?](?=\s))");
+    const auto start = text.left(limit + 1);
+    const auto end = start.lastIndexOf(sentence);
+    if (end >= limit / 2)
+        return start.left(end + 1);
+    auto words = start.left(std::max<qsizetype>(0, start.lastIndexOf(' ')));
+    while (!words.isEmpty() && QStringLiteral(",;:—- ").contains(words.back()))
+        words.chop(1);
+    return words;
 }
 namespace {
 QString framing(const QString& view, const QString& direction) {

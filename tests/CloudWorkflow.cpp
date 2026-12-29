@@ -82,10 +82,24 @@ void matchedModels(const QString& sample) {
     check(linked.size() == 2 && linked[0].toMap()["route"] == linked[1].toMap()["route"] &&
               linked[1].toMap()["prompt"].toString().contains("Warm watercolor.") &&
               linked[1].toMap()["prompt"].toString().contains("stand on the Pier") &&
-              linked[0].toMap()["prompt"].toString().contains("no music", Qt::CaseInsensitive) &&
+              !linked[0].toMap()["prompt"].toString().contains("no music", Qt::CaseInsensitive) &&
               !submitted,
           "Continuity shares one affordable model, style and preceding action in review");
     film.discardMatches();
+    const auto heard = film.matchVideos("missing", {}, true, true)["rows"].toList();
+    check(heard.size() == 2 && std::ranges::all_of(heard, [](const QVariant& row) {
+              return row.toMap()["prompt"].toString().contains("No music, no score.");
+          }),
+          "Shots made with sound are all asked for natural sound without a score");
+    film.discardMatches();
+    film.shareDirection("Pale winter light", "A calm older woman", true);
+    wait(studio);
+    check(film.sharedDirection()["look"] == "Pale winter light" && film.sharedDirection()["music"].toBool() &&
+              film.resolve("Mira waits.", "fal.kling", true)["direction"].toString().contains("Pale winter light") &&
+              !film.resolve("Mira waits.", "fal.kling", true)["direction"].toString().contains("No music"),
+          "The film's own look and sound rule go with every shot, and the preview shows them");
+    film.shareDirection({}, {}, false);
+    wait(studio);
     film.createReference("Style", "Paper wash", "Indigo", "local.study");
     settled(studio);
     const auto style = film.assets().last().toMap()["id"].toString();

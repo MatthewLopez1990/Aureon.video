@@ -1,5 +1,7 @@
+#include "Film.hpp"
+#include "Scoring.hpp"
 #include "Studio.hpp"
-#include "creative/CutPlan.hpp"
+#include "creative/ClipReports.hpp"
 #include "creative/LocalMedia.hpp"
 #include "media/Codec.hpp"
 #include "media/Sound.hpp"
@@ -37,86 +39,6 @@ void soften(Sequence& seq, const PreviewMap& sources, Edits& edits) {
             c.mix.fadeIn = c.mix.fadeOut = edge;
         edits.emplace_back(AdjustSound{c.id, c.mix});
     }
-}
-// A sparse eight-bar phrase with overlapping releases. Run one clock for the
-// whole cut, rather than restarting the melody on every new picture.
-QByteArray softKeys(Sample samples, const Work& work) {
-    constexpr int beat = 36000; // 80 bpm
-    constexpr int chords[][4] = {{38, 57, 62, 66}, {35, 54, 59, 62}, {31, 55, 59, 64}, {33, 52, 57, 61},
-                                 {38, 54, 57, 64}, {35, 54, 59, 66}, {31, 50, 59, 62}, {33, 52, 57, 62}};
-    constexpr int tune[][3] = {{69, 74, 76}, {78, 76, 74}, {71, 0, 69},  {73, 71, 0},
-                               {69, 66, 64}, {66, 69, 74}, {71, 69, 66}, {64, 0, 62}};
-    QByteArray pcm(samples * 4, 0);
-    auto note = [&](int key, Sample start, double level, double pan) {
-        if (!key || start >= samples)
-            return;
-        const double hz = 440 * std::exp2((key - 69) / 12.);
-        const auto frames = std::min<Sample>(samples - start, sampleRate * 5);
-        for (Sample i = 0; i < frames; ++i) {
-            if ((i & 8191) == 0)
-                work.check();
-            double t = double(i) / sampleRate;
-            double phase = 2 * std::numbers::pi * hz * t;
-            const double envelope = (1 - std::exp(-t * 50)) * std::exp(-t * (key < 50 ? .9 : 1.6)) *
-                                    std::min(1., (frames - i - 1) / double(sampleRate));
-            const double harmonic = .24 * std::exp(-2 * t) * std::sin(2.003 * phase);
-            for (int ch = 0; ch < 2; ++ch) {
-                const double voice =
-                    std::sin(phase) + .28 * std::sin(phase * (ch ? 1.001 : .999)) + harmonic;
-                auto* at = pcm.data() + 4 * (start + i) + ch * 2;
-                const int value = qFromLittleEndian<qint16>(at) +
-                                  qRound(voice * level * envelope * (1 + (ch ? pan : -pan)));
-                qToLittleEndian(qint16(std::clamp(value, -32768, 32767)), at);
-            }
-        }
-    };
-    for (int bar = 0; Sample(bar) * 4 * beat < samples; ++bar) {
-        const auto first = Sample(bar) * 4 * beat;
-        for (int k = 0; k < 4; ++k)
-            note(chords[bar % 8][k], first + k * beat / 2, k == 0 ? 1850 : 1250, (k - 1.5) * .09);
-        for (int k = 0; k < 3; ++k)
-            note(tune[bar % 8][k], first + beat * (k + 1), k == 0 ? 2050 : 1550, .13);
-    }
-    return pcm;
-}
-// Empty, unlocked audio tracks. One the editor named is theirs, so it comes after the rest.
-std::vector<int> spareTracks(const Sequence& seq, const std::set<int>& busy) {
-    std::vector<int> lanes;
-    for (int i = 0; i < audioTracks; ++i)
-        if (!busy.contains(i) && !seq.audio[i].locked)
-            lanes.push_back(i);
-    std::ranges::stable_sort(lanes, {}, [&](int i) { return !seq.audio[i].name.empty(); });
-    return lanes;
-}
-void nameTrack(const Sequence& seq, int lane, const char* name, int color, Edits& edits) {
-    if (seq.audio[lane].name.empty())
-        edits.emplace_back(LabelTrack{Lane::Audio, lane, name, color});
-}
-void addScore(const QString& folder, const media::Engine& engine, const Sequence& seq, Command& command,
-              const Work& work) {
-    auto& edits = std::get<Draft>(command.operation).edits;
-    const auto prepared = edits.empty() ? seq : applyEdits(seq, edits);
-    std::set<int> busy;
-    for (const auto& c : prepared.clips)
-        if (c.sound)
-            busy.insert(c.sound->lane);
-    const auto lanes = spareTracks(prepared, busy);
-    ensure(!lanes.empty(), "Free an audio track for the score.");
-    const int lane = lanes.front();
-    QTemporaryDir stage;
-    ensure(stage.isValid(), "Cannot stage the score.");
-    const auto path = stage.filePath("Soft keys.wav");
-    creative::writeStereo(path, softKeys(seq.rate.sampleAt(seq.length()), work));
-    auto file = engine.ingest(folder, path, Origin::Copy, {}, Work{work.cancelled, {}}).file;
-    auto clip = clipFrom(newId(), file.source, {0, seq.length()}, 0, -1, lane);
-    clip.label = "Soft keys";
-    clip.mix.fadeOut = std::min(seq.length() / 2, qRound(seq.rate.fps() * 1.8));
-    Track track;
-    track.solo = std::ranges::any_of(prepared.audio, &Track::solo);
-    edits.emplace_back(TrackMix{lane, track});
-    edits.emplace_back(Place{clip});
-    nameTrack(prepared, lane, "Score", 4, edits);
-    command.incoming.push_back(std::move(file));
 }
 void splitTracks(const QString& folder, const media::Engine& engine, Sequence& seq,
                  const PreviewMap& sources, Command& command, bool muteMusic, const Work& work) {
@@ -190,7 +112,7 @@ void Studio::matchCut(bool color, bool separate, bool smooth, bool muteMusic, bo
         view.command(Draft{newId(), "Matched cut " + std::to_string(view.sequences.size()), {}});
     run("Matching shots and sound", true,
         [this, color, separate, smooth, muteMusic, score, command = std::move(command),
-         seq = view.sequence, sources = state->sources,
+         seq = view.sequence, sources = state->sources, speech = state->speech, book = production->currentBook(),
          engine = mediaEngine()](Workspace& w, const Work& work) mutable {
             auto& edits = std::get<Draft>(command.operation).edits;
             if (color) {
@@ -202,8 +124,12 @@ void Studio::matchCut(bool color, bool separate, bool smooth, bool muteMusic, bo
             if (separate)
                 splitTracks(w.current().folder(), engine, seq, sources, command, muteMusic || score,
                             work);
-            if (score)
-                addScore(w.current().folder(), engine, w.current().read().sequence, command, work);
+            if (score) {
+                // The cut as it now stands, so the score takes a track nothing else uses.
+                const auto cut = edits.empty() ? w.current().read().sequence : applyEdits(w.current().read().sequence, edits);
+                const auto film = scoringOf(cut, speech, sources, book, false, work);
+                layScore(w.current().folder(), engine, cut, creative::localScore(film.film), film.film, nullptr, edits, command.incoming, work);
+            }
             ensure(
                 !edits.empty(),
                 "Choose at least two different V1 shots for color matching or enable sound processing.");
