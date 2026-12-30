@@ -351,9 +351,29 @@ const QList<Route>& coverCatalog() {
         redraw("fal.nano-edit", "Nano Banana", "fal-ai/nano-banana/edit", 39800, "PNG • about 1 MP")};
     return list;
 }
+const QList<Route>& voiceCatalog() {
+    const auto voice = [](QString id, QString name, QString endpoint, Service service, Money price, QString format) {
+        return Route{id, name, endpoint, service, Task::Voice, 0, 0, 0, 0, price, "character", format,
+                     1, -1, 1000, {}, ReferenceMode::None, {}, service == Service::Local ? "" : "2026-12-30"};
+    };
+    static const QList<Route> list = {
+        voice("fal.narrator", "Chatterbox HD", "resemble-ai/chatterboxhd/text-to-speech", Service::Fal, 40, "48 kHz • from a voice sample"),
+        voice("fal.voices", "ElevenLabs v4", "elevenlabs/tts/eleven-v4", Service::Fal, 80, "MP3 • 44.1 kHz"),
+        voice("local.voice", "This Mac’s voice", "say-v1", Service::Local, 0, "Rehearsal voice")};
+    return list;
+}
+const QList<ReadyVoice>& readyVoices() {
+    static const QList<ReadyVoice> list{{"Brian", "deep, American"},  {"George", "warm, British"},  {"Daniel", "steady, British"},
+                                        {"Bill", "older, American"},  {"Rachel", "calm, American"}, {"Matilda", "friendly, American"},
+                                        {"Alice", "clear, British"},  {"Lily", "soft, British"},    {"River", "relaxed, American"}};
+    return list;
+}
+bool saysLines(const QString& id) {
+    return std::ranges::any_of(voiceCatalog(), [&](const Route& r) { return r.id == id; });
+}
 namespace {
 const Route* findRoute(const QString& id) {
-    for (const auto* list : {&catalog(), &continuationCatalog(), &editCatalog(), &coverCatalog()})
+    for (const auto* list : {&catalog(), &continuationCatalog(), &editCatalog(), &coverCatalog(), &voiceCatalog()})
         if (const auto it = std::ranges::find(*list, id, &Route::id); it != list->end())
             return &*it;
     return nullptr;
@@ -410,7 +430,7 @@ QString explain(const Request& q) {
         return "This model does not offer an audio switch.";
     const int maxLength = r.promptLimit();
     if (q.prompt.trimmed().isEmpty() || q.prompt.size() > maxLength)
-        return QString("Enter a description up to %1 characters.").arg(maxLength);
+        return QString(r.task == Task::Voice ? "Keep each line between 1 and %1 characters." : "Enter a description up to %1 characters.").arg(maxLength);
     if (q.seed < 0 || q.revision < 0 || q.title.size() > 180)
         return "Invalid generation settings.";
     if (q.route == "local.canvas") {
@@ -442,6 +462,11 @@ QString explain(const Request& q) {
         !creative::validDigest(
             QJsonDocument::fromJson(q.model.toUtf8()).object()["video"].toString()))
         return "Prepare the shot again before editing it.";
+    if (r.task == Task::Voice && r.remote()) {
+        const auto voice = QJsonDocument::fromJson(q.model.toUtf8()).object()["voice"].toString();
+        if (q.route == "fal.narrator" ? !creative::validDigest(voice) : std::ranges::find(readyVoices(), voice, &ReadyVoice::name) == readyVoices().end())
+            return "Choose the narrator’s voice again.";
+    }
     if (r.service == Service::Ollama && q.model.trimmed().isEmpty())
         return "Enter the name of an installed local model.";
     if (!q.aspectRatio.isEmpty() && !creative::validAspectRatio(q.aspectRatio))
@@ -458,6 +483,8 @@ Money quote(const Request& request) {
     if (r.unit == "megapixel")
         // Reserve whole decimal megapixels, conservatively rounding the 1024-square output up.
         return ((1024LL * 1024 + 999999) / 1000000) * r.unitCost;
+    if (r.unit == "character")
+        return request.prompt.size() * r.unitCost;
     if (r.unit == "second") {
         if (r.referenceMode == ReferenceMode::VideoContinue) {
             const auto meta = QJsonDocument::fromJson(request.model.toUtf8()).object();

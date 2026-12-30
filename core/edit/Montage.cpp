@@ -47,15 +47,7 @@ void duck(Mix& mix, std::vector<Span> spans, int ramp, Span heard) {
         if (low.size() <= 0)
             continue;
         const int from = low.first - heard.first, to = low.end - heard.first;
-        const auto level = [&](int frame) {
-            const auto& keys = mix.volume;
-            const auto right = std::ranges::lower_bound(keys, frame, {}, &VolumeKey::frame);
-            if (keys.empty() || right == keys.begin() || right == keys.end())
-                return keys.empty() ? 1. : right == keys.end() ? keys.back().gain : right->gain;
-            const auto left = std::prev(right);
-            return std::lerp(left->gain, right->gain,
-                             double(frame - left->frame) / (right->frame - left->frame));
-        };
+        const auto level = [&](int frame) { return volumeAt(mix.volume, frame); };
         const int before = from - ramp, after = to + ramp;
         std::vector<VolumeKey> dip;
         if (before >= 0)

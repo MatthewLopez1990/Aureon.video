@@ -1,4 +1,5 @@
 #include "Director.hpp"
+#include "LocalMedia.hpp"
 #include "GraphicLayers.hpp"
 #include "GraphicTemplates.hpp"
 #include "media/Codec.hpp"
@@ -6,7 +7,6 @@
 #include <QJsonDocument>
 #include <QPainter>
 #include <QSet>
-#include <QtEndian>
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -21,7 +21,6 @@ constexpr double spare = 1.5;        // Seconds around a trim that may still be 
 constexpr double soundBudget = 900;  // Seconds of sound sent in one request.
 constexpr double overlapAtLeast = .3; // Seconds two neighbouring sounds are blended.
 constexpr double shortest = .4;      // Seconds a shot stays on screen.
-constexpr int earRate = 24000;
 constexpr size_t mostTakes = 64;
 constexpr int mostCuts = 96;
 
@@ -113,33 +112,6 @@ QByteArray jpeg(const QImage& image) {
     out.open(QIODevice::WriteOnly);
     ensure(image.save(&out, "JPEG", 90), "Could not prepare frames of the footage.");
     return out.data();
-}
-QByteArray wave(const QByteArray& pcm) {
-    const int step = sampleRate / earRate;
-    const qsizetype samples = pcm.size() / 4 / step;
-    QByteArray result(44 + samples * 2, Qt::Uninitialized);
-    auto* out = result.data();
-    const auto word = [&](int at, quint32 value) { qToLittleEndian(value, out + at); };
-    const auto half = [&](int at, quint16 value) { qToLittleEndian(value, out + at); };
-    std::copy_n("RIFF", 4, out);
-    word(4, quint32(36 + samples * 2));
-    std::copy_n("WAVEfmt ", 8, out + 8);
-    word(16, 16);
-    half(20, 1);
-    half(22, 1);
-    word(24, earRate);
-    word(28, earRate * 2);
-    half(32, 2);
-    half(34, 16);
-    std::copy_n("data", 4, out + 36);
-    word(40, quint32(samples * 2));
-    for (qsizetype i = 0; i < samples; ++i) {
-        int sum = 0;
-        for (int k = 0; k < step * 2; ++k)
-            sum += qFromLittleEndian<qint16>(pcm.constData() + (i * step * 2 + k) * 2);
-        qToLittleEndian<qint16>(qint16(sum / (step * 2)), out + 44 + i * 2);
-    }
-    return result;
 }
 // The sound of these frames of a clip's recording, silent where nothing was recorded.
 QByteArray soundOf(const Rush& take, Span frames, Rate rate) {
@@ -729,7 +701,7 @@ QList<Exhibit> showTakes(const Dailies& f, const media::Work& work) {
         if (take.clip.sound && take.sound && length <= left) {
             const int drift = soundDrift(take.clip);
             if (const auto pcm = soundOf(take, {take.shown.first + drift, take.shown.end + drift}, f.rate); !pcm.isEmpty()) {
-                shown.wav = wave(pcm);
+                shown.wav = voiceWave(pcm);
                 left -= length;
             }
         }
@@ -749,7 +721,7 @@ std::vector<Clip> shotsOf(const Sequence& cut) {
 QByteArray hearFilm(const Sequence& cut, const media::PreviewMap& previews, const media::Work& work) {
     if (secondsOf(cut.length(), cut.rate) > soundBudget)
         return {};
-    return wave(media::mixSamples(cut, [&](const Id& id) { return previews.at(id)->pcm; }, media::Work{work.cancelled, {}}));
+    return voiceWave(media::mixSamples(cut, [&](const Id& id) { return previews.at(id)->pcm; }, media::Work{work.cancelled, {}}));
 }
 
 QList<Exhibit> showCut(const Dailies& f, const EditPlan& p, const Sequence& cut, const media::PreviewMap& previews,
@@ -1163,12 +1135,16 @@ providers::SdkRequest askForReview(const Dailies& f, const Assignment& a, const 
     request.effort = "medium";
     return request;
 }
+std::vector<std::pair<double, double>> linesSaid(const Sequence& film, const Speech& speech) {
+    std::vector<std::pair<double, double>> lines;
+    for (const auto& line : linesOf(spokenWords(film, speech), framesOf(.6, film.rate)))
+        lines.push_back({secondsOf(line.frames.first, film.rate), secondsOf(line.frames.end, film.rate)});
+    return lines;
+}
 Commission commissionFor(const Dailies& f, const EditPlan& p, const std::vector<Clip>& shots, const Sequence& film, const Speech& speech) {
     Commission c;
     c.seconds = secondsOf(film.length(), film.rate);
-    std::vector<Span> lines;
-    for (const auto& line : linesOf(spokenWords(film, speech), framesOf(.6, film.rate)))
-        lines.push_back(line.frames);
+    c.lines = linesSaid(film, speech);
     for (size_t i = 0; i < std::min(shots.size(), p.cuts.size()); ++i) {
         const auto& picture = *shots[i].picture;
         const auto index = size_t(p.cuts[i].take);
@@ -1184,12 +1160,10 @@ Commission commissionFor(const Dailies& f, const EditPlan& p, const std::vector<
             const auto heard = overlap({line.first + drift, line.end + drift}, shots[i].sound->range);
             const int at = shots[i].sound->at - shots[i].sound->range.first;
             if (heard.size() > 0)
-                lines.push_back({heard.first + at, heard.end + at});
+                c.lines.push_back({secondsOf(heard.first + at, film.rate), secondsOf(heard.end + at, film.rate)});
         }
     }
-    std::ranges::sort(lines, {}, &Span::first);
-    for (auto line : lines)
-        c.lines.push_back({secondsOf(line.first, film.rate), secondsOf(line.end, film.rate)});
+    std::ranges::sort(c.lines);
     return c;
 }
 QByteArray showFilm(const Dailies& f, const EditPlan& p, const std::vector<Clip>& shots, const media::Work& work) {

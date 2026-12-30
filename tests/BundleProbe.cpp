@@ -1,7 +1,11 @@
 #include "BundleProbe.hpp"
+#include "Talker.hpp"
 #include "apps/desktop/Film.hpp"
+#include "creative/LocalProvider.hpp"
+#include "media/Codec.hpp"
 #include "media/Orchestra.hpp"
 #include "media/Sound.hpp"
+#include "media/Voice.hpp"
 #ifdef __APPLE__
 #include <mach/mach.h>
 #endif
@@ -10,6 +14,7 @@
 #include <QFileInfo>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QTemporaryDir>
 #include <QTextStream>
 #include <QTimer>
 
@@ -67,6 +72,34 @@ int verifyScore() {
         return 2;
     }
     out << "SCORE_OK" << Qt::endl;
+    return 0;
+}
+int verifyVoice() {
+    QTextStream out(stdout);
+    try {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("line.wav");
+        creative::speakLine(path, "The harbor sleeps under a blanket of fog, and nobody hears the bell.", {});
+        QFile file(path);
+        media::ensure(file.open(QIODevice::ReadOnly), "No line was spoken.");
+        const auto wave = file.readAll();
+        QByteArray line;
+        for (auto i = wave.indexOf("data") + 8; i + 1 < wave.size(); i += 2)
+            line += wave.mid(i, 2).repeated(2);
+        const auto length = line.size() / 4;
+        const auto scene = mixed(wind(double(length) / sampleRate, .004), line, 0);
+        const auto voice = media::liftVoice(scene, {});
+        const auto loud = [&](const QByteArray& pcm) { return media::integratedLoudness(pcm, 0, length); };
+        const double kept = loud(voice) - loud(line), left = loud(media::withoutVoice(scene, voice, {{0, length}})) - loud(line);
+        if (std::abs(kept) > 3 || left > -15) {
+            out << "The voice kept " << kept << " dB and left " << left << " dB behind" << Qt::endl;
+            return 2;
+        }
+    } catch (const std::exception& e) {
+        out << e.what() << Qt::endl;
+        return 2;
+    }
+    out << "VOICE_OK" << Qt::endl;
     return 0;
 }
 void verifyConnections(QQuickWindow& window, Studio& studio) {

@@ -15,6 +15,44 @@ Item {
     property int rangeEnd: -1
     readonly property int start: !visible ? 0 : (pinnedAt < 0 ? Studio.player.position : Math.min(Studio.duration, pinnedAt))
     readonly property int frames: rangeEnd > start ? rangeEnd - start : 0
+    component Shared: Rectangle {
+        id: shared
+        property alias glyph: sign.name
+        property alias nameTag: heading.objectName
+        property alias title: heading.text
+        property alias about: detail.text
+        default property alias action: row.data
+        Layout.fillWidth: true
+        implicitHeight: row.implicitHeight + 20
+        radius: 8
+        color: Theme.well
+        border.color: Theme.line
+        RowLayout {
+            id: row
+            x: 12
+            y: 10
+            width: parent.width - 22
+            spacing: 10
+            Glyph { id: sign; size: 18; ink: Theme.gold }
+            ColumnLayout {
+                spacing: 2
+                Layout.fillWidth: true
+                LabelText {
+                    id: heading
+                    font.weight: Font.DemiBold
+                    Layout.fillWidth: true
+                }
+                LabelText {
+                    id: detail
+                    font.pixelSize: 12
+                    color: Theme.secondary
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    Layout.fillWidth: true
+                }
+            }
+        }
+    }
     Sheet {
         id: match
         parent: Overlay.overlay
@@ -333,48 +371,37 @@ Item {
                     anchors.margins: 13
                     anchors.topMargin: 4
                     spacing: 10
-                    // The music under the whole film.
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: music.implicitHeight + 20
-                        radius: 8
-                        color: Theme.well
-                        border.color: Theme.line
-                        RowLayout {
-                            id: music
-                            x: 12
-                            y: 10
-                            width: parent.width - 22
-                            spacing: 10
-                            Glyph { name: "audio"; size: 18; ink: Theme.gold }
-                            ColumnLayout {
-                                spacing: 2
-                                Layout.fillWidth: true
-                                LabelText {
-                                    objectName: "currentScore"
-                                    text: Film.score.title || "Score"
-                                    font.weight: Font.DemiBold
-                                    Layout.fillWidth: true
-                                }
-                                LabelText {
-                                    text: Film.score.title ? Film.score.about || "One piece of music under your whole cut."
-                                                           : "One piece of original music for the whole cut."
-                                    font.pixelSize: 12
-                                    color: Theme.secondary
-                                    wrapMode: Text.Wrap
-                                    maximumLineCount: 2
-                                    Layout.fillWidth: true
-                                }
-                            }
-                            Tool {
-                                objectName: "openScore"
-                                text: Film.score.title ? "Change…" : "Make a score…"
-                                small: true
-                                primary: !Film.score.title
-                                hint: "Have Astra, Claude or this device write music for your film."
-                                enabled: Studio.ready && !Studio.busy && !Studio.readOnly
-                                onClicked: room.shell.dialogs.cutTools.openScore()
-                            }
+                    // What the whole film shares: one piece of music and one narrator.
+                    Shared {
+                        glyph: "audio"
+                        nameTag: "currentScore"
+                        title: Film.score.title || "Score"
+                        about: Film.score.title ? Film.score.about || "One piece of music under your whole cut."
+                                                : "One piece of original music for the whole cut."
+                        Tool {
+                            objectName: "openScore"
+                            text: Film.score.title ? "Change…" : "Make a score…"
+                            small: true
+                            primary: !Film.score.title
+                            hint: "Have Astra, Claude or this device write music for your film."
+                            enabled: Studio.ready && !Studio.busy && !Studio.readOnly
+                            onClicked: room.shell.dialogs.cutTools.openScore()
+                        }
+                    }
+                    Shared {
+                        visible: !!Film.narration.supported
+                        glyph: "mic"
+                        nameTag: "currentNarrator"
+                        title: "Narrator"
+                        about: Film.narration.underway > 0 ? "Recording " + Film.narration.underway + (Film.narration.underway === 1 ? " line…" : " lines…")
+                               : Film.narration.narrated ? "One voice speaks in this cut." : "One voice for every line of the film."
+                        Tool {
+                            objectName: "openNarrator"
+                            text: Film.narration.narrated ? "Change…" : "One narrator…"
+                            small: true
+                            hint: "Have every line of your film said again by one voice."
+                            enabled: Studio.ready && !Studio.busy && !Studio.readOnly
+                            onClicked: room.shell.dialogs.cutTools.openNarrator()
                         }
                     }
                     GridLayout {

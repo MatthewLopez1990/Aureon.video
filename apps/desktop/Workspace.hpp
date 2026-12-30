@@ -1,5 +1,6 @@
 #pragma once
 #include "creative/Listener.hpp"
+#include "creative/Narrator.hpp"
 #include "media/Composition.hpp"
 #include "providers/Connections.hpp"
 #include "storage/Project.hpp"
@@ -25,6 +26,7 @@ struct State {
     Speech speech = {};
     QVariantMap metadata = {};
     QJsonArray motionDrafts = {};
+    creative::Narration narration = {};
 };
 struct Review {
     QString path;

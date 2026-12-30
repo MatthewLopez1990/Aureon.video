@@ -62,6 +62,34 @@ void wavHeader(QFile& file, int bytes, int more = 0) {
     stream << quint32(bytes);
 }
 } // namespace
+QByteArray voiceWave(const QByteArray& pcm) {
+    constexpr int voiceRate = 24000;
+    const int step = sampleRate / voiceRate;
+    const qsizetype samples = pcm.size() / 4 / step;
+    QByteArray result(44 + samples * 2, Qt::Uninitialized);
+    auto* out = result.data();
+    const auto word = [&](int at, quint32 value) { qToLittleEndian(value, out + at); };
+    const auto half = [&](int at, quint16 value) { qToLittleEndian(value, out + at); };
+    std::copy_n("RIFF", 4, out);
+    word(4, quint32(36 + samples * 2));
+    std::copy_n("WAVEfmt ", 8, out + 8);
+    word(16, 16);
+    half(20, 1);
+    half(22, 1);
+    word(24, voiceRate);
+    word(28, voiceRate * 2);
+    half(32, 2);
+    half(34, 16);
+    std::copy_n("data", 4, out + 36);
+    word(40, quint32(samples * 2));
+    for (qsizetype i = 0; i < samples; ++i) {
+        int sum = 0;
+        for (int k = 0; k < step * 2; ++k)
+            sum += qFromLittleEndian<qint16>(pcm.constData() + (i * step * 2 + k) * 2);
+        qToLittleEndian<qint16>(qint16(sum / (step * 2)), out + 44 + i * 2);
+    }
+    return result;
+}
 void writeStereo(const QString& path, const QByteArray& pcm, const QByteArray& note) {
     QFile file(path);
     media::ensure(file.open(QIODevice::WriteOnly | QIODevice::NewOnly), "Cannot stage this sound.");

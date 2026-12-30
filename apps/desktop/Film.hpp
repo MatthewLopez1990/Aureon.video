@@ -1,6 +1,8 @@
 #pragma once
 #include "Transport.hpp"
 #include "creative/Assembly.hpp"
+#include "creative/Listener.hpp"
+#include "creative/Narrator.hpp"
 #include "creative/ShotFix.hpp"
 #include "providers/Connections.hpp"
 #include <QMap>
@@ -41,6 +43,8 @@ class Film final : public QObject {
     Q_PROPERTY(QVariantList writers READ writers NOTIFY connectionsChanged)
     Q_PROPERTY(QVariantList composers READ composers NOTIFY connectionsChanged)
     Q_PROPERTY(QVariantMap score READ score NOTIFY scoreChanged)
+    Q_PROPERTY(QVariantMap narration READ narration NOTIFY narrationChanged)
+    Q_PROPERTY(QVariantList readyVoices READ readyVoices CONSTANT)
     Q_PROPERTY(QVariantMap defaults READ defaults NOTIFY connectionsChanged)
     Q_PROPERTY(bool setupNeeded READ setupNeeded NOTIFY connectionsChanged)
     Q_PROPERTY(QVariantMap writingReview READ writingReview NOTIFY writingReviewChanged)
@@ -181,6 +185,14 @@ class Film final : public QObject {
     QVariantMap score() const;
     QVariantList composers() const;
     Q_INVOKABLE void makeScore(const QString& direction, const QString& service, bool revise = false);
+    // One voice for every line of the open cut: what each line says, who says it, and how recording is going.
+    // A voice is {route}, with the name of a ready-made one or the line whose speaker should say them all.
+    QVariantMap narration() const;
+    QVariantList readyVoices() const;
+    Q_INVOKABLE void readNarration();
+    Q_INVOKABLE QVariantMap estimateNarration(const QVariantList& lines, const QVariantMap& voice) const;
+    Q_INVOKABLE void recordNarration(const QVariantList& lines, const QVariantMap& voice);
+    Q_INVOKABLE void originalVoices();
     QVariantMap assembly() const;
     Q_INVOKABLE QVariantList storySections() const;
     Q_INVOKABLE void assist(const QString& kind, const QString& text, const QString& service,
@@ -365,6 +377,7 @@ class Film final : public QObject {
     void falPage(QString category, QVariantList models, QString nextCursor);
     void updated();
     void scoreChanged();
+    void narrationChanged();
     void suggestionChanged();
     void writingReviewChanged();
     void connectionChecked(QString provider, QString name);
@@ -393,6 +406,29 @@ class Film final : public QObject {
     void inserted();
 
   private:
+    creative::Narration narrator; // Saved with the project.
+    struct HeardLines {
+        Id cut;
+        Revision revision;
+        std::vector<creative::Line> lines;
+        std::vector<double> pitch;
+        std::vector<int> voice; // Zero is the main narrator.
+        double narratorPitch = 0;
+    };
+    std::optional<HeardLines> heardLines;
+    struct NarrationOrder {
+        creative::Narration next;
+        std::vector<size_t> missing, ready;
+        bool sample = false; // The narrator's voice still has to be learned.
+    };
+    bool voiceArrived = false;
+    creative::Listener listener() const;
+    NarrationOrder orderFor(const QVariantList& rows, const QVariantMap& voice) const;
+    providers::Request lineRequest(const creative::Narration&, size_t line) const;
+    const creative::Take* readingOf(const creative::Line&, const QString& route, const QString& voice) const;
+    int voicesUnderway() const;
+    void settleNarration();
+    void placeNarration();
     QJsonArray motionDrafts;
     QVariantMap loadMotion(const QString& text, const QString& name, int seconds, int seed,
                            const QByteArray& json, const creative::References& previous, bool recover);

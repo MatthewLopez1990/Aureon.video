@@ -76,7 +76,7 @@ void Film::quickEdit(const QString& brief, bool useAstra, const QUrl& logo, cons
     const Assignment wanted{brief.trimmed(), book.scriptText(), paceNamed(pacing), seconds, keepShots, score, !logo.isEmpty()};
     const auto name = QString(keepShots ? "Polished cut %1" : useAstra ? "Director’s cut %1" : "Quick cut %1").arg(editor.sequenceList().size() + 1);
     editor.run(useAstra ? "Astra is watching and editing your film" : keepShots ? "Polishing your cut" : "Making a quick cut", true,
-               [this, wanted, name, logo, useAstra, binding, view = editor.state->view, sources = editor.state->sources,
+               [this, wanted, name, logo, useAstra, binding, voices = narrator.originals, view = editor.state->view, sources = editor.state->sources,
                 speech = editor.state->speech, book = book, listener = editor.paths.listener, engine = editor.mediaEngine(),
                 backend = runtime](Workspace& w, const Work& work) -> Studio::Finish {
                    const auto folder = w.current().folder();
@@ -84,7 +84,7 @@ void Film::quickEdit(const QString& brief, bool useAstra, const QUrl& logo, cons
                    const auto words = listenTo(w, listener, speech, stepOf(work, 0, 12));
                    // A new score takes the place of an old one. An old one that stays still covers the whole film.
                    const auto earlier = filmScore(view, folder, engine);
-                   const auto original = wanted.score ? withoutScore(view.sequence, earlier) : view.sequence;
+                   const auto original = rejoined(wanted.score ? withoutScore(view.sequence, earlier) : view.sequence, voices);
                    auto a = wanted;
                    a.score = wanted.score || earlier;
                    Outcome outcome;

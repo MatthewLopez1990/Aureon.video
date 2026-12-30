@@ -7,7 +7,7 @@ Item {
     id: tools
     required property var shell
     anchors.fill: parent
-    readonly property bool opened: levels.visible || quick.visible || picker.visible || music.visible
+    readonly property bool opened: levels.visible || quick.visible || picker.visible || music.visible || narrator.visible
     property url logo
     property bool removeLogo: false
     readonly property var chat: Film.subscriptions.find(row => row.id === "chatgpt")
@@ -47,9 +47,17 @@ Item {
     function openScore() {
         music.openScore();
     }
+    function openNarrator() {
+        narrator.openNarrator();
+    }
     ScoreSheet {
         id: music
         width: Math.min(560, tools.width - 36)
+    }
+    NarratorSheet {
+        id: narrator
+        shell: tools.shell
+        width: Math.min(700, tools.width - 36)
     }
     component Note: LabelText {
         Layout.fillWidth: true

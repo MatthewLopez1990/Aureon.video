@@ -1,4 +1,4 @@
-# Component record for 0.2.0
+# Component record for 0.3.0
 
 [Documentation](README.md) · [Third-party notices](../THIRD_PARTY_NOTICES.md) · [Release instructions](RELEASE.md)
 

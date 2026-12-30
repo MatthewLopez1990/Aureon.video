@@ -106,6 +106,7 @@ State Workspace::open(const QString& path, const media::Work& work) {
     result.production = std::make_shared<creative::Book>(creative::Book::open(*project));
     const auto drafts = project->document("motion-drafts");
     result.motionDrafts = QJsonDocument::fromJson(QByteArray::fromStdString(drafts.body)).array();
+    result.narration = creative::readNarration(project->document(creative::narrationKey).body);
     try {
         result.operations = std::make_shared<providers::Jobs>(providers::Jobs::open(*project));
     } catch (const std::exception&) {

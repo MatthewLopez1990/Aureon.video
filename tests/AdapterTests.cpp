@@ -1,5 +1,11 @@
 #include "Checks.hpp"
+#include "Talker.hpp"
 #include "creative/Artwork.hpp"
+#include "creative/LocalMedia.hpp"
+#include "creative/LocalProvider.hpp"
+#include "creative/ShotWords.hpp"
+#include "media/Codec.hpp"
+#include "media/Voice.hpp"
 #include "providers/Connections.hpp"
 #include "providers/FalCatalog.hpp"
 #include <QCoreApplication>
@@ -1190,6 +1196,87 @@ void editingContract(const QString& folder) {
     cover.route = "fal.nano-pro-edit";
     check(quote(cover) == 150000 && submitted(cover)["resolution"] == "1K", "Nano Banana Pro edit");
 }
+// One line of narration goes out as words, with a sample of the voice that should say it.
+void voiceContract(const QString& folder) {
+    auto project = Project::create(folder + "/voices.aureon", "Voices");
+    const Connection connection{Service::Fal, "Voices", QUrl("https://queue.fal.run"), {}};
+    QDir().mkpath(project->folder() + "/Assets");
+    const auto recorded = folder + "/line.wav";
+    creative::writeStereo(recorded, talk(1, 110));
+    const auto sample = QString::fromStdString(media::hashFile(recorded, {}));
+    QFile::copy(recorded, project->folder() + "/Assets/" + sample + ".wav");
+    const media::Engine engine(folder + "/cache");
+    Request line;
+    line.route = "fal.narrator";
+    line.title = "Line 3";
+    line.prompt = "The lamp has burned here for a century.";
+    line.account = connection.name;
+    line.binding = connection.binding();
+    line.seed = 7;
+    const auto voice = [&](const QString& name) { line.model = QJsonDocument(QJsonObject{{"voice", name}}).toJson(QJsonDocument::Compact); };
+    check(!explain(line).isEmpty(), "A line needs a voice");
+    voice("Aria");
+    check(!explain(line).isEmpty(), "The film's own voice is a prepared sample");
+    voice(sample);
+    check(explain(line).isEmpty() && quote(line) == 39 * 40, "A line is priced by its letters");
+    check(creative::wordsFor(line, {}) == line.prompt, "Nothing is added to what the narrator says");
+    const auto submitted = [&](bool upload) {
+        auto jobs = Jobs::open(*project, false);
+        const auto id = jobs.approve(line, providers::digest(line), -1);
+        jobs.begin(id);
+        Scripted wire;
+        if (upload)
+            wire.replies << json(200, {{"upload_url", "https://v3.fal.media/upload"}, {"file_url", "https://v3.fal.media/voice.wav"}}) << json(200, {});
+        wire.replies << json(200, {{"request_id", "line-1"}});
+        Remote remote(connection, dummy(), std::make_shared<std::atomic_bool>(true), wire.wire());
+        check(remote.submit({project->folder(), jobs.at(id)}, {}).kind == Event::Queued, "The line is accepted");
+        check(wire.received.last().url.path() == "/" + route(line.route).endpoint, "Voice endpoint");
+        if (upload)
+            check(wire.body(0)["content_type"] == "audio/wav" && wire.received.at(1).mime == "audio/wav" && wire.received.at(1).body.startsWith("RIFF"),
+                  "The sample goes out as sound");
+        jobs.acknowledge(id, "line-1");
+        // The finished line comes back as a take of its own, exactly as the service made it.
+        QFile finished(recorded);
+        check(finished.open(QIODevice::ReadOnly), "Read the finished line");
+        wire.replies << json(200, {{"status", "COMPLETED"}, {"request_id", "line-1"}})
+                     << json(200, {{"audio", QJsonObject{{"url", "https://v3.fal.media/files/line.wav"}}}});
+        const auto update = remote.inspect({project->folder(), jobs.at(id)}, {});
+        check(update.kind == Event::Complete && update.url.fileName() == "line.wav", "The finished line is found");
+        jobs.downloading(id);
+        wire.replies << Reply{200, finished.readAll(), 0};
+        const auto take = remote.download({project->folder(), jobs.at(id)}, update.url, engine, {}).take;
+        check(take && take->sound && take->suffix == "wav" && take->digest == sample && take->label == "Line 3", "The line is kept unchanged");
+        return QJsonDocument::fromJson(wire.received.at(upload ? 2 : 0).body).object();
+    };
+    check(submitted(true) == QJsonObject{{"text", line.prompt}, {"audio_url", "https://v3.fal.media/voice.wav"}, {"high_quality_audio", true}, {"seed", 7}},
+          "Narrator payload");
+    line.route = "fal.voices";
+    check(!explain(line).isEmpty(), "A ready-made voice has a name");
+    voice(readyVoices().first().name);
+    check(explain(line).isEmpty() && quote(line) == 39 * 80, "Price of a ready-made voice");
+    check(submitted(false) == QJsonObject{{"text", line.prompt}, {"voice", readyVoices().first().name}, {"output_format", "mp3_44100_192"}, {"seed", 7}},
+          "Ready-made voice payload");
+    line.prompt = QString(1001, 'a');
+    check(explain(line).contains("1000"), "A very long line has to be split");
+    for (const auto& r : voiceCatalog())
+        check(r.task == Task::Voice && offered(r.id) && std::ranges::find(catalog(), r.id, &Route::id) == catalog().end(),
+              "Voices never appear among the models that make sounds");
+#ifdef Q_OS_MACOS
+    // The free voice of this Mac.
+    line = {};
+    line.route = "local.voice";
+    line.title = "Line 3";
+    line.prompt = "-The lamp has burned here for a century.";
+    check(explain(line).isEmpty() && quote(line) == 0, "This Mac speaks for free");
+    Jobs jobs;
+    const auto id = jobs.approve(line, providers::digest(line), 0);
+    const auto take = creative::localResult({project->folder(), jobs.at(id)}, engine, {}).take;
+    check(take && take->sound, "This Mac says a line");
+    const auto spoken = creative::materialize(project->folder(), *take, engine, {});
+    const double seconds = double(spoken.preview->pcm.size()) / 4 / sampleRate;
+    check(seconds > 1 && seconds < 6 && media::pitchOf(spoken.preview->pcm) > 60, "It can be heard");
+#endif
+}
 } // namespace
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
@@ -1202,6 +1289,10 @@ int main(int argc, char** argv) {
         if (args[1] == "edit") {
             QTemporaryDir d;
             editingContract(d.path());
+        }
+        if (args[1] == "voice") {
+            QTemporaryDir d;
+            voiceContract(d.path());
         }
         if (args[1] == "higgs")
             higgsContract();

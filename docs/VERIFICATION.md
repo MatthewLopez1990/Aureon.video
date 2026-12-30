@@ -1,18 +1,28 @@
-# Verification for 0.2.0
+# Verification for 0.3.0
 
 [Documentation](README.md) · [Installation](INSTALL.md) · [Release process](RELEASE.md) · [Hands-on checklist](ACCEPTANCE.md)
 
-This page says what was checked before 0.2.0 was published, on what, and what nobody has checked yet. It is a beta. Aureon was developed privately in December 2026 before the first public version, 0.1.0. Results from that period are labeled as development checks.
+This page says what was checked before 0.3.0 was published, on what, and what nobody has checked yet. It is a beta. Aureon was developed privately in December 2026 before the first public version, 0.1.0. Results from that period are labeled as development checks.
 
 ## The release build
 
-The native 0.2.0 build passed all 124 tests on an Apple silicon Mac mini with macOS 27.2.1 and Qt 6.10.2, and QML lint reported no warnings. The tests run with outside networking denied. The six portable edit-model tests and the Go broker tests passed separately.
+The native 0.3.0 build passed all 130 tests on an Apple silicon Mac mini with macOS 27.2.1 and Qt 6.10.2, and QML lint reported no warnings. The tests run with outside networking denied. The six portable edit-model tests and the Go broker tests passed separately.
 
-Apple accepted the Developer ID application and the universal disk image with no reported issues. Both stapled tickets and the Gatekeeper checks passed. The [installer check](../tests/release/check-dmg.sh) covered 53 universal binaries, the Finder install guide, launch after ejection, a note from every built-in instrument, and offline sample and example exports on Apple silicon and under Rosetta.
+Apple accepted the Developer ID application and the universal disk image with no reported issues. Both stapled tickets and the Gatekeeper checks passed. The [installer check](../tests/release/check-dmg.sh) covered 53 universal binaries, the Finder install guide, launch after ejection, a note from every built-in instrument, a spoken line whose voice is then taken out of the sound, and offline sample and example exports on Apple silicon and under Rosetta.
 
-The 0.2.0 universal DMG has SHA-256 `985362addbc8d2e5ae6fe8d2fc3435f6e6dfe70f85f82e0ef9da2529a4169daa`.
+The 0.3.0 universal DMG has SHA-256 `72e6967e379f5afe2b6071f23f1186d1958dae32ac2ea70a1ded1f8344f56a43`.
 
-ChatGPT and the video services were simulated in these tests. Quick Edit and Scores were also run for real through a ChatGPT plan, on copies of one project: three full edits, two edits that kept the shots, and one revision of a score. Astra then watched and heard the exported films without knowing which one a person had cut. It scored the hand-made cut 6.5 out of 10 and the automatic cuts between 6 and 7. One film and one judge say little about other footage. No picture or video was generated, and nothing beyond the plan was charged. This release is for Mac only.
+ChatGPT and the media services were simulated in these tests. This release is for Mac only.
+
+### One narrator
+
+No line was ordered from fal for this release. Its requests, uploads, prices and replies were checked against fal’s published descriptions with a simulated service. To hear the result, the open-source Chatterbox model ran on the test Mac in the place of fal, and the app did everything else as it ships.
+
+Two cuts of one film with seven lines went through it, on copies of the project: one cut by hand and one by Quick Edit. Astra heard each film before and after, without being told which was which. Asked if one person could have recorded the narration in one session, it scored the originals 2 out of 10 and the new versions 9. It rated the new voice about as natural as the old ones. It also heard small faults, such as a breath or a hurried word. An earlier build let the edit’s volume dips swallow two words. That is fixed and has a test. The ready-made ElevenLabs voices have not been heard in a film yet.
+
+### Quick Edit and scores
+
+For 0.2.0, Quick Edit and scores were run for real through a ChatGPT plan, on copies of one project: three full edits, two edits that kept the shots, and one revision of a score. Astra scored a hand-made cut 6.5 out of 10 and the automatic cuts between 6 and 7, without knowing which was which. One film and one judge say little about other footage.
 
 ### Updates
 
@@ -22,7 +32,7 @@ ChatGPT and the video services were simulated in these tests. Quick Edit and Sco
 
 | Area | What was checked |
 | --- | --- |
-| Sanitizers | AddressSanitizer and UndefinedBehaviorSanitizer runs covered the C++ code throughout development. For 0.2.0 they covered the tests for Quick Edit, scores, shot directions and the subscription clients. LeakSanitizer was off. Qt, Swift and the media tools are not instrumented. |
+| Sanitizers | AddressSanitizer and UndefinedBehaviorSanitizer runs covered the C++ code throughout development. For 0.3.0 they covered the tests for the narrator, Quick Edit, scores and the provider contracts. LeakSanitizer was off. Qt, Swift and the media tools are not instrumented. |
 | Existing projects | 600 projects written by an earlier build reopened without differences. Copies of ten real projects kept their clips through the whole undo history and back. |
 | Playback | A five-minute, 1,000-clip timeline submitted all 7,200 frames with no audio underruns on an idle Mac mini. Busy computers skip preview frames. [More measurements](STUDIO-CHECKS.md#reproduce-the-checks) |
 | Live services | One ChatGPT plan image and one three-second fal Kling 3 clip were made in an approved test. One result says little about other prompts, accounts or services. |

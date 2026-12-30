@@ -51,6 +51,21 @@ Open **Sound → Make a score**. Choose who composes: Astra through ChatGPT, Cla
 
 <img src="assets/score.png" width="480" alt="Your score, with a choice of composer and a field for what should change">
 
+### Give the film one narrator
+
+Shots made one at a time often come back with a different voice in each. Open **Sound → One narrator** to have one voice say every line again.
+
+<img src="assets/narrator.png" width="620" alt="One narrator, with a choice of voice and three lines that can be changed, left out, played or used as the narrator’s voice">
+
+1. Aureon listens for every line in the cut. Correct the words if they were heard wrong, or write something better.
+2. Choose the **Voice**. **Your narrator’s own voice** learns from a line in your film: play a few and choose **Use this voice** beside the best one. The ready-made voices need no sample. **This Mac** is free and offline, so you can hear how it works before you pay. It sounds like a computer.
+3. Untick lines where you see someone talking. A new reading does not follow their lips.
+4. Check the price on the button and choose **Send & record**. Most films cost a few cents.
+
+The new voice goes in by itself when the last line is ready. Each line starts where the old one did, or up to half a second earlier if it is longer. The sounds around it stay as you mixed them, captions change with the words, and a score made in Aureon makes room at the new moments. Aureon listens to the result and marks any line to check. Choose the arrow beside a line to have it read again.
+
+One **Undo** takes the new voice out, and **Original voices** brings the old ones back later. Your recordings never change, and readings you paid for stay with the project.
+
 ### Ask for an edit
 
 Choose **Ask** on the timeline or press **⌘J**. Describe the change and press Return. You can combine several.
@@ -214,7 +229,7 @@ Try **Window → Mixer** while editing to keep your picture, timeline and track 
 
 **One look and one sound.** Video models make each shot on its own, so Aureon tells every one of them the same things. In a shot’s settings choose **Set one look and sound** to describe the look and the narrator’s voice once for the whole film. Unless you allow it there, every shot that makes sound is asked for its natural sound with no music, so one shot never has a score while the next has none. Everyone and everything a shot names is described from its card in **Assets**, in full. Choose the **info** button beside **Generate video** to read exactly what will be sent.
 
-A linked set also includes the end of the preceding direction in the same scene. The provider does not see the previous video, so a model can still vary a design, change a voice or add music. Make another take of that shot, or let **Quick Edit** and one score cover the difference.
+A linked set also includes the end of the preceding direction in the same scene. The provider does not see the previous video, so a model can still vary a design, change a voice or add music. Make another take of that shot, or let **Quick Edit**, one score and [one narrator](#give-the-film-one-narrator) cover the difference.
 
 **For existing clips**, assemble a cut and choose **Sound → Match shots & sound**. Choose the adjustments you want and select **Create matched cut**. The original timeline stays in the bin.
 

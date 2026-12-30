@@ -19,7 +19,7 @@ qt_add_qml_module(aureon_ui STATIC
         Home.qml Editor.qml Bin.qml Viewer.qml Timeline.qml TrackOptions.qml ClipBar.qml ClipProgress.qml Guide.qml Inspector.qml TranscriptPanel.qml
         FadeCurveEditor.qml TransitionsTray.qml ExtendClip.qml FixShot.qml
         PrecisionTrim.qml MarkerDesk.qml RhythmDesk.qml
-        Dialogs.qml EditDialogs.qml CutTools.qml ScoreSheet.qml SharedSheet.qml Sheet.qml ClipSheet.qml Field.qml DictateButton.qml Handoff.qml MotionDesk.qml MotionControls.qml
+        Dialogs.qml EditDialogs.qml CutTools.qml ScoreSheet.qml NarratorSheet.qml SharedSheet.qml Sheet.qml ClipSheet.qml Field.qml DictateButton.qml Handoff.qml MotionDesk.qml MotionControls.qml
 )
 target_include_directories(aureon_ui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(aureon_ui PUBLIC aureon_session Qt6::Quick Qt6::QuickControls2 Qt6::Svg)

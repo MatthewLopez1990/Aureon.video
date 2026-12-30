@@ -96,7 +96,7 @@ if count<10:
 print(f"Checked {count} universal executables, libraries and plugins", flush=True)
 policy = '(version 1) (allow default) (deny network*) (deny file-read* (subpath "/opt/homebrew") (subpath "/usr/local"))'
 probes = {"verify-install-state":"INSTALLED_COPY", "measure-startup":"PICKER_READY",
-          "verify-connections":"PANELS_OK", "verify-score":"SCORE_OK",
+          "verify-connections":"PANELS_OK", "verify-score":"SCORE_OK", "verify-voice":"VOICE_OK",
           "verify-sample":"SAMPLE_OK", "verify-example":"EXAMPLE_OK"}
 ran = 0
 for arch in ("arm64", "x86_64"):

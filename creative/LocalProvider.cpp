@@ -11,6 +11,7 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QPainter>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <algorithm>
 #include <cmath>
@@ -207,11 +208,12 @@ providers::Result acceptOutput(const Workload& input, const media::Engine& engin
         return {{}, storeReference(input.folder, loadPicture(file))};
     auto candidate =
         engine.ingest(input.folder, file, Origin::Link, {}, media::Work{work.cancelled, {}});
-    const bool sound = r.task == providers::Task::Sound;
+    const bool sound = r.task == providers::Task::Sound || r.task == providers::Task::Voice;
     ensure(candidate.file.source.audioOnly == sound, "The provider returned a different media type.");
     QString acceptedFile = file;
     QTemporaryDir normDir;
-    if (input.normalizeAudio && candidate.file.source.hasAudio && normDir.isValid()) {
+    // A line of narration gets the level of the one it replaces later.
+    if (input.normalizeAudio && r.task != providers::Task::Voice && candidate.file.source.hasAudio && normDir.isValid()) {
         const QString suffix = QFileInfo(file).suffix().toLower();
         const QString leveled = normDir.filePath("leveled." + (suffix.isEmpty() ? QString("wav") : suffix));
         if (media::normalizeAudioFile(file, leveled, sound, work, takeLoudness(q))) {
@@ -235,6 +237,24 @@ providers::Result acceptOutput(const Workload& input, const media::Engine& engin
     take = finishTake(input.folder, candidate, acceptedFile, std::move(take), work);
     return {take, {}};
 }
+void speakLine(const QString& file, const QString& text, const media::Work& work) {
+    // From a file, so no line can look like an option.
+    QFile words(file + ".txt");
+    ensure(words.open(QIODevice::WriteOnly) && words.write(QString(text).remove("[[").toUtf8()) > 0 && words.flush(), "Cannot stage a local take.");
+    QProcess say;
+    say.setStandardInputFile(QProcess::nullDevice());
+    say.start("/usr/bin/say", {"-o", file, "--file-format=WAVE", "--data-format=LEI16@48000", "-f", words.fileName()});
+    ensure(say.waitForStarted(5000), "This Mac’s voice needs macOS.");
+    for (int waited = 0; say.state() != QProcess::NotRunning; waited += 50) {
+        say.waitForFinished(50);
+        if (work.cancelled->load() || waited > 60000) {
+            say.kill();
+            say.waitForFinished(3000);
+            work.check();
+        }
+    }
+    ensure(say.exitStatus() == QProcess::NormalExit && say.exitCode() == 0, "This Mac could not say the line. Choose a voice in System Settings under Accessibility.");
+}
 providers::Result localResult(const Workload& input, const media::Engine& engine,
                               const media::Work& work) {
     const auto& q = input.job.request;
@@ -248,9 +268,11 @@ providers::Result localResult(const Workload& input, const media::Engine& engine
         return {{}, storeReference(input.folder, study(q.style, q.view, q.prompt, q.seed % 12))};
     QTemporaryDir temp;
     ensure(temp.isValid(), "Cannot stage a local take.");
-    auto file = temp.filePath(r.task == providers::Task::Sound ? "cue.wav" : "story.mov");
+    auto file = temp.filePath(r.task == providers::Task::Motion ? "story.mov" : "cue.wav");
     if (r.task == providers::Task::Sound)
         writeSound(file, q.style, q.seconds * sampleRate, q.seed, work);
+    else if (r.task == providers::Task::Voice)
+        speakLine(file, q.prompt, work);
     else
         makeVideo(input, file, work);
     return acceptOutput(input, engine, file, work);

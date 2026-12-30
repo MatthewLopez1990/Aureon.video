@@ -113,6 +113,8 @@ providers::SdkRequest askForReview(const Dailies&, const Assignment&, const Edit
                                    const media::PreviewMap&, const QString& binding, const media::Work&);
 // The pictures of a cut made here, one after another.
 std::vector<Clip> shotsOf(const Sequence& cut);
+// When the cut's own words are heard, in seconds of the film.
+std::vector<std::pair<double, double>> linesSaid(const Sequence&, const Speech&);
 // What a composer needs to know about a finished film. `shots` holds one clip for each cut of the plan.
 Commission commissionFor(const Dailies&, const EditPlan&, const std::vector<Clip>& shots, const Sequence& film,
                          const Speech&);

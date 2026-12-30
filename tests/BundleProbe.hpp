@@ -10,5 +10,7 @@ void measureIdle(QQuickWindow& window);
 void verifyExample(desktop::Studio& studio);
 // Plays one note of every instrument packed into this copy of the app.
 int verifyScore();
+// Says one line, then takes it out of the wind again.
+int verifyVoice();
 void verifySample(desktop::Studio& studio);
 } // namespace aureon::test

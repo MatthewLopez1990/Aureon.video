@@ -25,7 +25,7 @@ struct VideoService {
 };
 const QList<VideoService>& videoServices();
 const VideoService* videoService(Service);
-enum class Task { Motion, Image, Sound, Text };
+enum class Task { Motion, Image, Sound, Text, Voice };
 enum class ReferenceMode { None, StartFrame, References, VideoContinue, VideoEdit };
 struct Route {
     QString id, name, endpoint;
@@ -53,6 +53,13 @@ struct Route {
     }
     bool canCancel() const { return !api() || videoService(service)->canCancel; }
 };
+// Models that say one line of narration.
+const QList<Route>& voiceCatalog();
+bool saysLines(const QString& route);
+struct ReadyVoice {
+    QString name, about;
+};
+const QList<ReadyVoice>& readyVoices();
 // Pictures belong to a view of an asset. A thumbnail has this view and no asset.
 inline const QString coverView = QStringLiteral("Thumbnail");
 struct Request {
@@ -64,6 +71,7 @@ struct Request {
     QString aspectRatio = {};
     bool cover() const { return asset.isEmpty() && view == coverView; }
     bool picture() const { return !asset.isEmpty() || cover(); }
+    bool voice() const { return saysLines(route); }
     QString effectiveAspectRatio() const {
         return aspectRatio.isEmpty() ? QStringLiteral("16:9") : aspectRatio;
     }

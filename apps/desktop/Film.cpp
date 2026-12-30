@@ -38,6 +38,9 @@ Film::~Film() {
 void Film::reset(const State* state) {
     closeMotion();
     motionDrafts = state ? state->motionDrafts : QJsonArray{};
+    narrator = state ? state->narration : Narration{};
+    heardLines.reset();
+    voiceArrived = false;
     resetTasks();
     stillsWork.cancel();
     stopComparison();
@@ -222,7 +225,7 @@ QVariantList Film::takes() const {
     QVariantList list;
     for (auto i = book.takes.crbegin(); i != book.takes.crend(); ++i) {
         const auto& t = *i;
-        if (t.removed)
+        if (t.removed || providers::saysLines(t.route)) // Narration is kept in its own list.
             continue;
         bool old = t.late;
         if (!t.shot.isEmpty()) {

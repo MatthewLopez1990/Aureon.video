@@ -99,6 +99,8 @@ Studio::Studio(Paths config, QObject* parent)
     connect(this, &Studio::timelineChanged, this, &Studio::invalidateFilmCheck);
     connect(production.get(), &Film::updated, this, &Studio::invalidateFilmCheck);
     connect(this, &Studio::timelineChanged, production.get(), &Film::scoreChanged);
+    connect(this, &Studio::timelineChanged, production.get(), &Film::narrationChanged);
+    connect(production.get(), &Film::jobsChanged, production.get(), &Film::narrationChanged);
     connect(&transport, &Transport::warning, this, &Studio::notice);
 }
 Studio::~Studio() {

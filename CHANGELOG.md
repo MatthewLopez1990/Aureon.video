@@ -2,6 +2,10 @@
 
 Changes people will notice in each published version of Aureon.video.
 
+## [0.3.0](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.3.0) · 30 December 2026
+
+- **One narrator for the whole film.** Open **Sound → One narrator** and one voice says every line again. Use the voice of a line you like, one of nine ready-made voices, or your Mac’s own voice to try it for free. Aureon finds the lines, takes the old voices out of the sound and puts the new ones in at the same moments. The wind, water and rooms around them stay, and captions and music follow. You see the price before anything is sent, can change any line or leave it out, and can bring the original voices back at any time. It needs a Mac.
+
 ## [0.2.0](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.2.0) · 29 December 2026
 
 - **Quick Edit watches and listens.** Astra now sees frames of every shot and hears its real sound before it cuts. It brings sounds in early to cover a pop or a hard ending, overlaps them on two tracks, dissolves between places, ducks clicks, brings voices from different shots toward one tone, and balances voices, events and background. It then checks its own cut and corrects it. **Keep my shots** polishes the joins and the sound of a cut you made by hand.

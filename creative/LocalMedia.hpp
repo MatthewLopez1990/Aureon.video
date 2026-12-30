@@ -2,6 +2,8 @@
 #include "media/Engine.hpp"
 namespace aureon::creative {
 QStringList soundChoices();
+// Sound as models want to hear it: a WAV file in one channel at 24 kHz.
+QByteArray voiceWave(const QByteArray& pcm);
 // `note` is kept inside the file under a name of our own, where players do not look.
 void writeStereo(const QString& path, const QByteArray& pcm, const QByteArray& note = {});
 QByteArray noteIn(const QString& path);

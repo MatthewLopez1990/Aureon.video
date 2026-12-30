@@ -139,6 +139,9 @@ bool Sequence::audible(int lane) const {
 bool Sequence::visible(int lane) const {
     return enabled(video, lane);
 }
+bool Sequence::locked(const Clip& clip) const {
+    return (clip.picture && video[size_t(clip.picture->lane)].locked) || (clip.sound && audio[size_t(clip.sound->lane)].locked);
+}
 const Clip* Sequence::find(const Id& id) const {
     const auto it = std::ranges::find(clips, id, &Clip::id);
     return it == clips.end() ? nullptr : &*it;
@@ -267,6 +270,15 @@ AudioJoinSpan audioTransitionSpan(const Sequence& seq, const Clip& incoming) {
     return rawAudioSpan(seq, incoming, maxPreOnPrev);
 }
 
+double volumeAt(const std::vector<VolumeKey>& keys, double frame) {
+    const auto right = std::ranges::lower_bound(keys, frame, {}, [](const VolumeKey& k) { return double(k.frame); });
+    if (keys.empty() || right == keys.end())
+        return keys.empty() ? 1 : keys.back().gain;
+    if (right == keys.begin())
+        return right->gain;
+    const auto left = std::prev(right);
+    return std::lerp(left->gain, right->gain, (frame - left->frame) / (right->frame - left->frame));
+}
 Motion motionAt(const Look& look, int frame) {
     const auto& keys = look.motion;
     if (keys.empty())

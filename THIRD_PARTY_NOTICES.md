@@ -2,9 +2,9 @@
 
 The [MIT License](LICENSE) covers Aureon.video’s original source and documentation. It does not relicense the tools, libraries or data listed here. Keep the applicable copyright, license and attribution files with redistributed copies.
 
-## macOS release 0.2.0
+## macOS release 0.3.0
 
-[Download the matching third-party sources](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.2.0/Aureon.video-0.2.0-third-party-sources.zip) from the [same release](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.2.0). The ZIP contains the five Qt source modules, FFmpeg, x264, the SQLite amalgamation, build recipes, source digests and notices. The editor’s source and build files are also available at [the version tag](https://github.com/MatthewLopez1990/Aureon.video/tree/v0.2.0).
+[Download the matching third-party sources](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.3.0/Aureon.video-0.3.0-third-party-sources.zip) from the [same release](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.3.0). The ZIP contains the five Qt source modules, FFmpeg, x264, the SQLite amalgamation, build recipes, source digests and notices. The editor’s source and build files are also available at [the version tag](https://github.com/MatthewLopez1990/Aureon.video/tree/v0.3.0).
 
 | Component | Use in this distribution | Terms and records |
 | --- | --- | --- |

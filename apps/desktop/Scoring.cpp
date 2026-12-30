@@ -149,13 +149,13 @@ void Film::makeScore(const QString& direction, const QString& service, bool revi
         return editor.fail("Shorten the direction to 1,000 characters.");
     editor.run(
         who.service.isEmpty() ? "Writing a score" : "Composing a score to your film", true,
-        [this, who, direction, revise, view = editor.state->view, sources = editor.state->sources, speech = editor.state->speech, book = book,
+        [this, who, direction, revise, voices = narrator.originals, view = editor.state->view, sources = editor.state->sources, speech = editor.state->speech, book = book,
          listener = editor.paths.listener, engine = editor.mediaEngine(), backend = runtime](Workspace& w, const Work& work) -> Studio::Finish {
             const auto folder = w.current().folder();
             const auto earlier = filmScore(view, folder, engine);
             const auto cut = withoutScore(view.sequence, earlier);
             const auto words = listenTo(w, listener, speech, stepOf(work, 0, 12));
-            auto s = scoringOf(cut, words, sources, book, who.service == "chatgpt", work);
+            auto s = scoringOf(rejoined(cut, voices), words, sources, book, who.service == "chatgpt", work);
             s.film.direction = direction;
             if (earlier && (revise || who.service.isEmpty()))
                 s.previous = writeScore(earlier->notes);

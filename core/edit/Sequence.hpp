@@ -200,6 +200,7 @@ struct Sequence {
     Id canvasSource() const;
     int trackCount(Lane type) const;
     bool audible(int lane) const;
+    bool locked(const Clip&) const;
     bool visible(int lane) const;
     const Clip& get(const Id& clip) const;
     const Clip* find(const Id& clip) const;
@@ -232,6 +233,7 @@ AudioJoinSpan audioTransitionSpan(const Sequence& seq, const Clip& incoming);
 Clip clipFrom(Id, Source, Span, int at = 0, int videoLane = 0, int audioLane = 0);
 Clip excerpt(Clip clip, int start, int end);
 Motion motionAt(const Look&, int frame);
+double volumeAt(const std::vector<VolumeKey>&, double frame); // Even between two keys, and 1 without any.
 int freeAudioLane(const Sequence&, int start, int end, int preferred = 0, const Id& omit = {});
 int independentAudioLane(const Sequence&, int start, int end);
 int nearestSnap(const Sequence&, int candidate, int tolerance, int playhead, const Id& omit = {});

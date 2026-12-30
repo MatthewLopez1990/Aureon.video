@@ -272,6 +272,17 @@ Object falBody(const Request& q, const QStringList& images) {
         return falInput(q, images);
     if (q.route == "fal.sfx")
         return {{"text", q.prompt}, {"duration_seconds", q.seconds}, {"output_format", "mp3_44100_128"}};
+    if (route(q.route).task == Task::Voice) {
+        Object body{{"text", q.prompt}, {"seed", q.seed}};
+        if (q.route == "fal.voices") {
+            body["voice"] = QJsonDocument::fromJson(q.model.toUtf8()).object()["voice"];
+            body["output_format"] = "mp3_44100_192";
+        } else {
+            body["audio_url"] = images.first();
+            body["high_quality_audio"] = true;
+        }
+        return body;
+    }
     if (route(q.route).task == Task::Image)
         return falImage(q, images);
     if (q.route.startsWith("fal.veo") || q.route.startsWith("fal.muse2")) {
@@ -333,16 +344,17 @@ Object footageBody(const Request& q, const QString& video) {
     }
     return body;
 }
-QByteArray stagedFootage(const Workload& input) {
+// A shot or a voice that was prepared for one request and named by its digest.
+QByteArray staged(const Workload& input, const QString& field, const QString& suffix) {
     const auto meta = QJsonDocument::fromJson(input.job.request.model.toUtf8()).object();
-    const auto digest = meta["video"].toString();
-    ensure(creative::validDigest(digest), "Prepare this shot again before sending it.");
-    QFile file(input.folder + "/Assets/" + digest + ".mp4");
+    const auto digest = meta[field].toString();
+    ensure(creative::validDigest(digest), "Prepare this " + field + " again before sending it.");
+    QFile file(input.folder + "/Assets/" + digest + suffix);
     ensure(file.open(QIODevice::ReadOnly) && file.size() > 0 && file.size() <= 50 * 1024 * 1024,
-           "Choose a readable video clip up to 50 MiB.");
+           "Choose a readable " + field + " clip up to 50 MiB.");
     const auto bytes = file.readAll();
     ensure(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex() == digest.toLatin1(),
-           "The prepared shot changed. Prepare it again before sending.");
+           "The prepared " + field + " changed. Prepare it again before sending.");
     return bytes;
 }
 Object brokerBody(const Job& job, const QList<QByteArray>& refs) {
@@ -386,7 +398,8 @@ QString failure(const Reply& reply) {
             "prompt",         "duration",        "aspect_ratio", "resolution",
             "image_url",      "start_image_url", "image_urls",   "reference_image_urls",
             "video_url",      "audio_url",       "num_images",   "seed",
-            "generate_audio", "image_size",      "model",        "output_format"};
+            "generate_audio", "image_size",      "model",        "output_format",
+            "text",           "voice"};
         QStringList fields;
         for (const QJsonValue detail : data(reply)["detail"].toArray())
             for (const QJsonValue part : detail["loc"].toArray())
@@ -425,6 +438,7 @@ Update output(const Job& j, const Reply& response) {
         file = object["images"].toArray().at(0).toObject()["url"].toString();
         break;
     case Task::Sound:
+    case Task::Voice:
         file = object["audio"].toObject()["url"].toString();
         break;
     case Task::Text:
@@ -579,7 +593,7 @@ Update Remote::submit(const Workload& input, const media::Work& work) const {
     Packet packet;
     if (fal() && (r.referenceMode == ReferenceMode::VideoContinue ||
                   r.referenceMode == ReferenceMode::VideoEdit)) {
-        const auto video = upload(stagedFootage(input), "video/mp4", "clip.mp4", work);
+        const auto video = upload(staged(input, "video", ".mp4"), "video/mp4", "clip.mp4", work);
         packet = request("/" + r.endpoint, "POST", footageBody(j.request, video));
         packet.falRetention = true;
     } else {
@@ -588,6 +602,8 @@ Update Remote::submit(const Workload& input, const media::Work& work) const {
             QStringList urls;
             for (const auto& bytes : images)
                 urls << upload(bytes, work);
+            if (r.id == "fal.narrator")
+                urls << upload(staged(input, "voice", ".wav"), "audio/wav", "voice.wav", work);
             packet = request("/" + r.endpoint, "POST", falBody(j.request, urls));
             packet.falRetention = true;
         } else if (account.service == Service::Higgsfield)
@@ -701,9 +717,10 @@ Result Remote::download(const Workload& input, const QUrl& url, const media::Eng
            "Download incomplete or too large. Resume to refresh the result.");
     QTemporaryDir temporary;
     ensure(temporary.isValid(), "Cannot stage provider media.");
-    const auto name = kind == Task::Image   ? "image.png"
-                      : kind == Task::Sound ? "effect.mp3"
-                                            : "movie.mp4";
+    const auto name = kind == Task::Image    ? "image.png"
+                      : kind == Task::Motion ? "movie.mp4"
+                      : url.path().endsWith(".wav", Qt::CaseInsensitive) ? "sound.wav"
+                                                                         : "sound.mp3";
     QFile file(temporary.filePath(name));
     ensure(file.open(QIODevice::WriteOnly) && file.write(reply.body) == reply.body.size() &&
                file.flush(),

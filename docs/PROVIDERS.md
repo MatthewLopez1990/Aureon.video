@@ -69,6 +69,20 @@ Start in **Edit → Quick Edit**. To recut from everything you have, open your o
 
 **Sound → Make a score** asks a composer for notes, not for a recording. Astra receives one small frame from every shot. Astra and Claude both receive your direction, the saved story, what each shot shows, when it starts and when someone speaks. A change to a score also sends the current notes, and Astra hears the film’s sound. The reply is a list of notes that Aureon checks and plays on your computer with the instruments inside the app. The notes are stored in the score’s sound file inside the project. **Built in · no AI** writes a simpler score from your cuts and sends nothing.
 
+## One narrator
+
+**Sound → One narrator** sends text to a voice model on fal and gets a recording of each line back. Prices were checked on 30 December 2026.
+
+| Voice | Model | Price for 1,000 characters |
+| --- | --- | --- |
+| Your narrator’s own voice | [Chatterbox HD](https://fal.ai/models/resemble-ai/chatterboxhd/text-to-speech) | $0.04 |
+| Ready-made voices | [ElevenLabs v4](https://fal.ai/models/elevenlabs/tts/eleven-v4) | $0.08 |
+| This Mac | The voice chosen in System Settings | Free |
+
+**What is sent.** The text of each line you ticked. For your narrator’s own voice, also one sample of up to 15 seconds, with the sounds around the voice taken out. The film, its pictures and its project name stay on your computer, and so does everything when you choose **This Mac**. If the narrator is a real person, ask them before you copy their voice.
+
+**What stays here.** Finding the lines, telling the voices apart, taking the old voice out of a recording and checking the new one all happen on your Mac, with Apple’s voice isolation and speech recognition. Lines count toward the project limit like any other order. If one fails, the rest go in and only that line is ordered again.
+
 ## Change a finished shot
 
 **Fix or change this shot** in Edit can send part of a shot to a video editing model on fal. Prices were checked on 23 December 2026 and include the footage sent and returned.
@@ -214,6 +228,7 @@ For this release the editor offers provider cancellation for fal, Replicate and 
 - fal documents [Kling 3 Pro text](https://fal.ai/models/fal-ai/kling-video/v3/pro/text-to-video/api), [Kling 3 Pro image](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/api) and [LTX 2.3 Fast image](https://fal.ai/models/fal-ai/ltx-2.3/image-to-video/fast/api) parameters and rates separately.
 - fal’s [Wan 2.7 text](https://fal.ai/models/fal-ai/wan/v2.7/text-to-video/api), [image](https://fal.ai/models/fal-ai/wan/v2.7/image-to-video/api) and [reference](https://fal.ai/models/fal-ai/wan/v2.7/reference-to-video/api) schemas differ from [Wan 3.0 text](https://fal.ai/models/alibaba/wan-3.0/text-to-video/api) and [image](https://fal.ai/models/alibaba/wan-3.0/image-to-video/api). Aureon supports a maximum of four stills on the fal Wan reference path.
 - [FLUX Schnell](https://fal.ai/models/fal-ai/flux/schnell/api) and [ElevenLabs sound effects v3](https://fal.ai/models/elevenlabs/sound-effects/v3/api) return image lists and an audio file respectively.
+- fal’s [Chatterbox HD](https://fal.ai/models/resemble-ai/chatterboxhd/text-to-speech/api) takes `text`, `audio_url`, `high_quality_audio` and `seed`. [ElevenLabs v4](https://fal.ai/models/elevenlabs/tts/eleven-v4/api) takes `text`, `voice`, `seed` and `output_format`. Both return one audio file. Aureon sends one line in each request and keeps the seed the same, so the lines sound like one session.
 - [fal data retention](https://fal.ai/docs/documentation/model-apis/media-expiration). Request history and media retention are separate controls.
 - [Higgsfield authentication](https://docs.higgsfield.ai/docs/authentication), [request lifecycle](https://docs.higgsfield.ai/docs/concepts/requests), [idempotency](https://docs.higgsfield.ai/docs/concepts/idempotency), [polling](https://docs.higgsfield.ai/docs/concepts/polling), [billing and retention](https://docs.higgsfield.ai/docs/concepts/billing-and-retention). Vendor credentials are server-side. A broker connection is separate from a fal account.
 - [PixVerse V6 text](https://docs.higgsfield.ai/docs/models/pixverse-v6/text-to-video), [PixVerse V6 image](https://docs.higgsfield.ai/docs/models/pixverse-v6/image-to-video), [Wan 2.7 text](https://docs.higgsfield.ai/docs/models/wan-2-7/text-to-video) and [Wan 2.7 references](https://docs.higgsfield.ai/docs/models/wan-2-7/reference-to-video) describe the video endpoints, durations and reference limits.

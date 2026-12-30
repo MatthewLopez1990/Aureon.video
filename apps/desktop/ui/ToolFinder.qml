@@ -34,6 +34,7 @@ Sheet {
         ["quickEdit", "Quick Edit", "Let Astra watch, hear and edit your film, or make a cut on this device.", "Timeline", "AI auto edit footage sequence ChatGPT codex astra"],
         ["polish", "Polish my cut", "Keep your shots. Overlap and level their sound, hide pops and match color.", "Timeline", "AI sweeten sweetener polish audio crossfade level color continuity j cut l cut consistent"],
         ["score", "Make a score", "Have original music written for the whole cut, on its own track.", "Sound", "music compose composer soundtrack song orchestra piano astra claude underscore"],
+        ["narrator", "One narrator", "Have one voice say every line of the film.", "Sound", "voice voiceover narration speaker same consistent dub re-record elevenlabs chatterbox clone accent"],
         ["levels", "Clip fades", "Adjust picture fades, audio fades and clip volume.", "Timeline", "fade in out sound level gain mute clip volume"],
         ["transitions", "Transitions palette", "Drag and drop video, audio and A/V fades or dissolves onto the timeline.", "Timeline", "transition dissolve crossfade graphical drag drop"],
         ["link", "Link or unlink audio", "Detach audio from video for J and L cuts, or attach clips together.", "Timeline", "j cut l cut detach attach unlink sync"],
@@ -124,7 +125,7 @@ Sheet {
         Projects: "home", Story: "guide", Edit: "edit", Window: "pop", Viewer: "video", Timeline: "layers", Export: "export", Shots: "film",
         Graphics: "layers", Bin: "folder", Inspector: "settings", Assets: "image", Sound: "audio", Project: "folder", Layout: "layout", Help: "help", Settings: "settings"
     })
-    readonly property var assisted: ["idea", "quickEdit", "polish", "score", "extend", "fix", "suggest", "motionStudio"]
+    readonly property var assisted: ["idea", "quickEdit", "polish", "score", "narrator", "extend", "fix", "suggest", "motionStudio"]
     function mark(row) {
         return assisted.includes(row[0]) ? "spark" : marks[row[0]] || places[row[3]] || "search"
     }
@@ -219,6 +220,8 @@ Sheet {
         if (id === "quickEdit") return Studio.ready ? shell.dialogs.cutTools.openQuick() : shell.tell("Insert video on the timeline first.")
         if (id === "polish") return Studio.ready ? shell.dialogs.cutTools.openPolish() : shell.tell("Insert video on the timeline first.")
         if (id === "score") return Studio.ready ? shell.dialogs.cutTools.openScore() : shell.tell("Insert video on the timeline first.")
+        if (id === "narrator") return !Film.narration.supported ? shell.tell("One narrator needs Aureon on a Mac.")
+                                    : Studio.ready ? shell.dialogs.cutTools.openNarrator() : shell.tell("Insert video on the timeline first.")
         if (!Studio.canTrim) return shell.tell("Select an unlocked clip first.")
         if (["slip", "slide", "roll"].includes(id)) return shell.dialogs.precision(id === "roll" ? "in" : id)
         if (id === "levels") return shell.dialogs.cutTools.openLevels()

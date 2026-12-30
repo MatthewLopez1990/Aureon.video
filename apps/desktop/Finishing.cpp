@@ -87,19 +87,7 @@ void Studio::dip(int start, int end, int edge, double level) {
         level < 0 || level > 1)
         return fail("Keep two fades and a hold inside the selected audio.");
     auto m = clip().mix;
-    const auto levelAt = [&](int f) {
-        auto it = std::ranges::lower_bound(m.volume, f, {}, &VolumeKey::frame);
-        if (m.volume.empty())
-            return 1.;
-        if (it == m.volume.end())
-            return m.volume.back().gain;
-        if (it == m.volume.begin())
-            return it->gain;
-        auto before = std::prev(it);
-        return std::lerp(before->gain, it->gain,
-                         double(f - before->frame) / (it->frame - before->frame));
-    };
-    const double a = levelAt(start), b = levelAt(end);
+    const double a = volumeAt(m.volume, start), b = volumeAt(m.volume, end);
     std::erase_if(m.volume, [&](auto k) { return k.frame >= start && k.frame <= end; });
     m.volume.insert(m.volume.end(), {{start, a}, {start + edge, level}, {end - edge, level}, {end, b}});
     std::ranges::sort(m.volume, {}, &VolumeKey::frame);

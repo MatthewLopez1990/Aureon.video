@@ -102,6 +102,8 @@ int main(int argc, char** argv) {
 #ifdef AUREON_ENABLE_PROBES
     if (args.size() == 2 && args[1] == "--verify-score")
         return aureon::test::verifyScore();
+    if (args.size() == 2 && args[1] == "--verify-voice")
+        return aureon::test::verifyVoice();
 #endif
 #ifdef Q_OS_MACOS
     const QUrl disk = installerDisk();
