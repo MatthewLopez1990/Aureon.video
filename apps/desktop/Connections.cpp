@@ -52,6 +52,24 @@ void Film::setBudget(double dollars) {
         editor.fail(e.what());
     }
 }
+QVariantMap Film::orderTerms(const providers::Route& r, providers::Money total, QString issue, bool sends) const {
+    const auto held = queue.exposure();
+    const auto needed = held.settled + held.reserved + total;
+    const bool blocked = r.api() && total > 0 && limit() >= 0 && (held.unknown || needed > limit());
+    if (issue.isEmpty()) {
+        if (!queue.issue.isEmpty())
+            issue = queue.issue;
+        else if (sends && !available(r))
+            issue = "Connect fal in Connections first.";
+        else if (blocked)
+            issue = held.unknown   ? QString("An earlier request has no known price, so your project limit blocks this one.")
+                    : limit() == 0 ? QString("Your project limit is $0. Raise it to cover this.")
+                                   : QString("This is over your project limit of %1.").arg(providers::amount(limit()));
+    }
+    const auto cents = std::max<providers::Money>(25, (needed + 9999) / 10000);
+    return {{"price", providers::amount(total)}, {"cost", total}, {"issue", issue}, {"suggestedLimit", blocked && !held.unknown ? double(cents) / 100. : 0.},
+            {"account", r.remote() && available(r) ? connections.get(r.service).name : QString()}};
+}
 QVariantMap Film::spending() const {
     const auto values = queue.exposure();
     return {{"settled", values.settled ? amount(values.settled) : QString("$0.00")},

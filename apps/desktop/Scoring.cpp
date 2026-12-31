@@ -1,6 +1,4 @@
 #include "Scoring.hpp"
-#include "Film.hpp"
-#include "Studio.hpp"
 #include "creative/Listener.hpp"
 #include "media/Codec.hpp"
 #include "media/Sound.hpp"
@@ -41,15 +39,15 @@ Scoring scoringOf(const Sequence& seq, const Speech& speech, const media::Previe
     std::vector<Clip> shots;
     for (const auto& take : footage.takes)
         shots.push_back(take.clip);
-    Scoring result{commissionFor(footage, plan, shots, seq, speech), pictures ? showFilm(footage, plan, shots, work) : QByteArray{}, {}, {}};
+    Scoring result{commissionFor(footage, plan, shots, seq, speech), pictures ? showFilm(footage, plan, shots, work) : QByteArray{}, {}, {}, {}};
     result.film.story = book.scriptText();
     return result;
 }
 Score compose(const Composer& who, const Scoring& s, const providers::Runtime& backend, const Work& work) {
     if (who.service.isEmpty())
-        return localScore(s.film, s.previous);
-    const auto reply = backend.clients.run(askForScore(who.service, who.binding, s.film, s.previous, s.frames, s.heard), backend.gate, work);
-    return readScore(reply.output, s.film.seconds);
+        return s.performer == Performer::Service ? localBrief(s.film) : localScore(s.film, s.previous);
+    const auto request = askForScore(who.service, who.binding, s.film, s.previous, s.frames, s.heard, s.performer);
+    return readScore(backend.clients.run(request, backend.gate, work).output, s.film.seconds, s.performer);
 }
 
 std::vector<int> spareTracks(const Sequence& seq, const std::set<int>& busy) {
@@ -64,8 +62,8 @@ void nameTrack(const Sequence& seq, int lane, const char* name, int color, Edits
     if (seq.audio[lane].name.empty())
         edits.emplace_back(LabelTrack{Lane::Audio, lane, name, color});
 }
-void layScore(const QString& folder, const media::Engine& engine, const Sequence& cut, const Score& score, const Commission& film,
-              const Clip* earlier, Edits& edits, std::vector<MediaFile>& incoming, const Work& work) {
+Speech layScore(const QString& folder, const media::Engine& engine, const Sequence& cut, const Score& score, const QByteArray& pcm,
+              const std::vector<std::pair<double, double>>& lines, const Clip* earlier, Edits& edits, std::vector<MediaFile>& incoming, const Work& work) {
     constexpr double loudness = -20; // LUFS where nobody speaks.
     std::set<int> busy;
     for (const auto& c : cut.clips)
@@ -76,15 +74,15 @@ void layScore(const QString& folder, const media::Engine& engine, const Sequence
         const auto lanes = spareTracks(cut, busy);
         ensure(!lanes.empty(), "Free an audio track for the score.");
         lane = lanes.front();
-        Track track;
-        track.solo = std::ranges::any_of(cut.audio, &Track::solo);
-        edits.emplace_back(TrackMix{lane, track});
     } else {
         ensure(!cut.audio[lane].locked, "Unlock the score’s track first.");
         edits.emplace_back(Remove{earlier->id});
     }
+    Track track = earlier ? cut.audio[lane] : Track{}; // A new score is always heard, even where the last one was muted.
+    track.muted = false;
+    track.solo = std::ranges::any_of(cut.audio, &Track::solo);
+    edits.emplace_back(TrackMix{lane, track});
     const Work quiet{work.cancelled, {}};
-    const auto pcm = playScore(score, film.seconds, quiet);
     QTemporaryDir stage;
     ensure(stage.isValid(), "Cannot stage the score.");
     auto title = score.title.isEmpty() ? QString("Score") : score.title;
@@ -95,10 +93,13 @@ void layScore(const QString& folder, const media::Engine& engine, const Sequence
     clip.label = title.toStdString();
     const double level = media::integratedLoudness(pcm, 0, pcm.size() / 4);
     clip.mix.gain = level < -60 ? 1 : std::clamp(std::pow(10, (loudness - level) / 20), .1, 4.);
-    clip.mix.volume = underLines(film.lines, cut.rate, clip.sound->range.size());
+    clip.mix.volume = underLines(lines, cut.rate, clip.sound->range.size());
+    if (file.source.available(cut.rate) > cut.length() + qRound(cut.rate.fps() / 4)) // The cut is shorter than its music now.
+        clip.mix.fadeOut = std::min(cut.length() / 3, qRound(1.5 * cut.rate.fps()));
     edits.emplace_back(Place{clip});
     nameTrack(cut, lane, "Score", 4, edits);
-    incoming.push_back(std::move(file));
+    incoming.push_back(file);
+    return {{file.source.id, {}}};
 }
 Speech listenTo(Workspace& w, const QString& program, Speech known, const Work& work) {
     if (unheardSources(w.current().read().sequence, known).empty())
@@ -117,64 +118,4 @@ Work stepOf(const Work& work, int from, int to) {
     return step;
 }
 
-QVariantMap Film::score() const {
-    if (!editor.state)
-        return {};
-    const auto found = filmScore(editor.state->view, editor.state->folder, editor.mediaEngine());
-    if (!found)
-        return {};
-    return {{"title", found->notes.title}, {"about", found->notes.about}, {"clip", QString::fromStdString(found->clip.id)}};
-}
-QVariantList Film::composers() const {
-    QVariantList list;
-    for (const auto& value : subscriptions()) {
-        const auto plan = value.toMap();
-        const auto id = plan["id"].toString();
-        if (online() && plan["connected"].toBool() && plan["installed"].toBool() && (id == "chatgpt" || id == "claude"))
-            list.append(QVariantMap{{"id", id}, {"name", (id == "chatgpt" ? "GPT-6.3 Astra · " : "Claude · ") + plan["label"].toString()}});
-    }
-    list.append(QVariantMap{{"id", "local"}, {"name", "Built in · no AI"}});
-    return list;
-}
-void Film::makeScore(const QString& direction, const QString& service, bool revise) {
-    if (editor.busy() || editor.readOnly() || !editor.ready())
-        return;
-    Composer who;
-    if (service != "local") {
-        who = {service, savedPlan(service)["binding"].toString()};
-        if (!online() || who.binding.isEmpty())
-            return editor.fail("Turn on online access and connect this composer in Connections first.");
-    }
-    if (direction.size() > 1000)
-        return editor.fail("Shorten the direction to 1,000 characters.");
-    editor.run(
-        who.service.isEmpty() ? "Writing a score" : "Composing a score to your film", true,
-        [this, who, direction, revise, voices = narrator.originals, view = editor.state->view, sources = editor.state->sources, speech = editor.state->speech, book = book,
-         listener = editor.paths.listener, engine = editor.mediaEngine(), backend = runtime](Workspace& w, const Work& work) -> Studio::Finish {
-            const auto folder = w.current().folder();
-            const auto earlier = filmScore(view, folder, engine);
-            const auto cut = withoutScore(view.sequence, earlier);
-            const auto words = listenTo(w, listener, speech, stepOf(work, 0, 12));
-            auto s = scoringOf(rejoined(cut, voices), words, sources, book, who.service == "chatgpt", work);
-            s.film.direction = direction;
-            if (earlier && (revise || who.service.isEmpty()))
-                s.previous = writeScore(earlier->notes);
-            if (earlier && revise && who.service == "chatgpt")
-                s.heard = hearFilm(view.sequence, sources, work);
-            if (work.progress)
-                work.progress(20);
-            const auto score = compose(who, s, *backend, work);
-            work.check();
-            if (work.progress)
-                work.progress(85);
-            auto command = view.command(Edits{});
-            layScore(folder, engine, view.sequence, score, s.film, earlier ? &earlier->clip : nullptr, std::get<Edits>(command.operation),
-                     command.incoming, work);
-            work.check();
-            return [this, next = w.edit(command, work), title = score.title]() mutable {
-                editor.publish(std::move(next));
-                emit editor.notice(QString("“%1” is under your film on its own track. Undo takes it away.").arg(title));
-            };
-        });
-}
 } // namespace aureon::desktop

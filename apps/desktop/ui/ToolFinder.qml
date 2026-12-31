@@ -33,7 +33,7 @@ Sheet {
         ["motionStudio", "Motion Studio", "Render scenes from a direction, or send a frame to a new shot.", "Shots", "procedural video local animate codex claude recipe generative"],
         ["quickEdit", "Quick Edit", "Let Astra watch, hear and edit your film, or make a cut on this device.", "Timeline", "AI auto edit footage sequence ChatGPT codex astra"],
         ["polish", "Polish my cut", "Keep your shots. Overlap and level their sound, hide pops and match color.", "Timeline", "AI sweeten sweetener polish audio crossfade level color continuity j cut l cut consistent"],
-        ["score", "Make a score", "Have original music written for the whole cut, on its own track.", "Sound", "music compose composer soundtrack song orchestra piano astra claude underscore"],
+        ["score", "Make a score", "Have one piece of music written for the whole cut, in place of what your shots came with.", "Sound", "music compose composer soundtrack song orchestra piano astra claude eleven underscore remove take out replace background"],
         ["narrator", "One narrator", "Have one voice say every line of the film.", "Sound", "voice voiceover narration speaker same consistent dub re-record elevenlabs chatterbox clone accent"],
         ["levels", "Clip fades", "Adjust picture fades, audio fades and clip volume.", "Timeline", "fade in out sound level gain mute clip volume"],
         ["transitions", "Transitions palette", "Drag and drop video, audio and A/V fades or dissolves onto the timeline.", "Timeline", "transition dissolve crossfade graphical drag drop"],

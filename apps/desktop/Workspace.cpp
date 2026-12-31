@@ -107,6 +107,8 @@ State Workspace::open(const QString& path, const media::Work& work) {
     const auto drafts = project->document("motion-drafts");
     result.motionDrafts = QJsonDocument::fromJson(QByteArray::fromStdString(drafts.body)).array();
     result.narration = creative::readNarration(project->document(creative::narrationKey).body);
+    result.clearing = creative::readClearing(project->document(creative::clearingKey).body);
+    result.placedScore = QString::fromStdString(project->document(placedScoreKey).body);
     try {
         result.operations = std::make_shared<providers::Jobs>(providers::Jobs::open(*project));
     } catch (const std::exception&) {

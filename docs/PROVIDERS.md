@@ -58,7 +58,7 @@ Start in **Edit → Quick Edit**. To recut from everything you have, open your o
 - **What it can do.** Trim and order shots, cut, dissolve or dip to black, start a shot’s sound before its picture or let it run on after, put overlapping sounds on two tracks, reuse a sound elsewhere, duck a pop, and set each sound as voice, effect or background. Aureon checks every value, keeps cuts out of words, balances loudness and matches color between shots that share a place.
 - **Keep my shots** returns every shot once, in your order, with your in and out points. Only the joins and the sound change.
 - **Max length** sets a ceiling of 1–1,800 whole seconds. Leave it blank for flexible timing.
-- **One score for the whole film** adds one request to compose it. If that fails, the built-in composer writes the score and the result says so.
+- **One score for the whole film** adds one request to compose it. It also takes the music out of the shots, on your Mac. If composing fails, the built-in composer writes the score and the result says so.
 - **Without AI** keeps your shots in order, overlaps and levels their sound, matches color and joins places with a dissolve. Nothing is sent.
 
 **What is sent.** Frames and the sound of up to 64 visible shots, their names and descriptions, the frame rate, the transcript, your direction and the saved story. Grades, crops and overlays do not hide the source frames. Remove sensitive footage or hide its track first. File names, paths and your logo stay on this device. Words are transcribed on this computer first when a transcript is missing.
@@ -67,7 +67,22 @@ Start in **Edit → Quick Edit**. To recut from everything you have, open your o
 
 ## Scores
 
-**Sound → Make a score** asks a composer for notes, not for a recording. Astra receives one small frame from every shot. Astra and Claude both receive your direction, the saved story, what each shot shows, when it starts and when someone speaks. A change to a score also sends the current notes, and Astra hears the film’s sound. The reply is a list of notes that Aureon checks and plays on your computer with the instruments inside the app. The notes are stored in the score’s sound file inside the project. **Built in · no AI** writes a simpler score from your cuts and sends nothing.
+**Sound → Make a score** has two parts: a composer who writes the music, and a player who performs it.
+
+| Played by | How it works | Price |
+| --- | --- | --- |
+| Built-in orchestra | Plays every written note with the recorded instruments inside the app | Free |
+| [Eleven Music 2.5](https://fal.ai/models/elevenlabs/music/v2.5) on fal | Plays from a description of every part, timed to your cut | $0.60 for each started minute |
+
+The price was checked on 30 December 2026 and is on the button before anything is sent.
+
+**How the composer works.** Astra or Claude first does what film composers call [spotting](https://en.wikipedia.org/wiki/Spotting_(filmmaking)): it reads the story, what is said and what each shot shows, and decides what the film is about, whose theme it needs, where it turns and where music should stay out of the way. Every section then gets one job in the story, and its mood follows from that. The advice it gets on speed, harmony and instruments for each mood is a digest of how film composers work, with help from a study of [how listeners hear emotion in film music](https://zenodo.org/records/17488748), a dissertation on [harmony that sounds like wonder](https://scholarsbank.uoregon.edu/bitstreams/9f1fff42-205e-4ccd-95df-48dab2abfdc5/download) and [research on scoring film clips with language models](https://arxiv.org/html/2503.08147v1). **Built in · no AI** writes a simpler score from your cuts and what happens in them.
+
+**What is sent.** Astra receives one small frame from every shot. Astra and Claude both receive your direction, the saved story, what each shot shows, when it starts, what is said and when. A change to a score also sends the current one, and Astra hears the film’s sound. fal receives only a description of the music for each part, with its length. Your pictures, voices and project name do not go there. **Built in · no AI** with the built-in orchestra sends nothing.
+
+**What is saved.** The notes or the description stay in the score’s sound file inside the project, so you can change it later. An ordered score counts toward the project limit and waits in the project until its cut is open.
+
+**Taking the old music out** happens on your Mac and sends nothing. A trained network, [DBS-TIGER](https://huggingface.co/JusperLee/DBS-TIGER-DnR), tells music from voices and other sounds. Aureon then removes only the tones that stand out from the place around them, so water, wind and rooms keep playing. Each recording gets a second sound without its music, and your original files never change. A shot whose own sound is musical, such as a singing bird or a street musician, can lose some of it.
 
 ## One narrator
 

@@ -7,8 +7,8 @@
   Plan shots, direct AI models, cut picture and sound, and export from one desktop editor.
 </p>
 <p align="center">
-  <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.3.0/Aureon.video-0.3.0-macOS-universal.dmg"><strong>Download for Mac</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.3.0">v0.3.0 release</a>
+  <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.4.0/Aureon.video-0.4.0-macOS-universal.dmg"><strong>Download for Mac</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.4.0">v0.4.0 release</a>
   &nbsp; · &nbsp; <a href="#your-first-movie">Get started</a>
   &nbsp; · &nbsp; <a href="#example-films">Example films</a>
   &nbsp; · &nbsp; <a href="docs/README.md">Documentation</a>
@@ -30,7 +30,7 @@
 
 ## Install on Mac
 
-1. Download the [universal Mac disk image](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.3.0/Aureon.video-0.3.0-macOS-universal.dmg).
+1. Download the [universal Mac disk image](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.4.0/Aureon.video-0.4.0-macOS-universal.dmg).
 2. Open the disk image and drag **Aureon.video** into **Applications**.
 3. Eject the disk and open **Aureon.video** from **Applications**. You can edit, play and export offline without an account.
 
@@ -45,7 +45,7 @@
 
 **Updates.** New versions [install themselves](docs/INSTALL.md#updates-and-removal) when you quit. You can turn that off in **Check for Updates**.
 
-[Installation and troubleshooting](docs/INSTALL.md) · [Download checksums](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.3.0/SHA256SUMS.txt) · [Build on Windows or Linux](docs/BUILD.md)
+[Installation and troubleshooting](docs/INSTALL.md) · [Download checksums](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.4.0/SHA256SUMS.txt) · [Build on Windows or Linux](docs/BUILD.md)
 
 ## Your first movie
 
@@ -102,7 +102,7 @@ Press <kbd>⌘</kbd> <kbd>J</kbd> to [ask for an edit](docs/GETTING-STARTED.md#a
 
 **Let Astra cut the film.** With ChatGPT connected, [Quick Edit](docs/GETTING-STARTED.md#make-a-tighter-cut) looks at frames of every shot and listens to its sound, then trims, joins and mixes a new version. Sounds overlap and lead into the next shot instead of stopping at each cut. Choose **Keep my shots** to polish a cut you made yourself.
 
-**Give it one score.** [Make a score](docs/GETTING-STARTED.md#give-the-film-one-score) in Sound writes music to the exact seconds of your cut and plays it with real recorded instruments, on its own track and under the voices. The built-in composer needs no account.
+**Give it one score.** Generated shots often bring their own music, which starts over at every cut. [Make a score](docs/GETTING-STARTED.md#give-the-film-one-score) in Sound takes that music out, keeps the voices and natural sounds, and writes one piece for your story, timed to the exact seconds of your cut. Real recorded instruments inside the app play it for free, or a music model on fal does.
 
 **Give it one narrator.** Generated shots often speak with a different voice each time. [One narrator](docs/GETTING-STARTED.md#give-the-film-one-narrator) has a single voice say every line again and keeps the sounds around it. Use a voice from your film, a ready-made one, or your Mac’s own for free.
 
@@ -148,7 +148,7 @@ Use **Window** to show or hide panels. Drag the divider between two panels to re
 
 ## Example films
 
-[Download all three editable projects and MP4s](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.3.0/Aureon.video-0.3.0-examples.zip). Unzip the folder, choose **Open project** and select a whole `.aureon` folder. The stills below come from the released movies.
+[Download all three editable projects and MP4s](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.4.0/Aureon.video-0.4.0-examples.zip). Unzip the folder, choose **Open project** and select a whole `.aureon` folder. The stills below come from the released movies.
 
 | Golden Hour · 8 s | Before the Rain · 12 s | First Snow · 12 s |
 | :---: | :---: | :---: |
@@ -188,6 +188,6 @@ The C++20 edit model can be tested without Qt. The desktop app uses Qt Quick, SQ
 
 ## License
 
-Aureon.video’s original code and documentation are available under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) and [matching dependency sources](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.3.0/Aureon.video-0.3.0-third-party-sources.zip) for Qt, FFmpeg, x264 and other components.
+Aureon.video’s original code and documentation are available under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) and [matching dependency sources](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.4.0/Aureon.video-0.4.0-third-party-sources.zip) for Qt, FFmpeg, x264 and other components.
 
 [Back to the index](#index)

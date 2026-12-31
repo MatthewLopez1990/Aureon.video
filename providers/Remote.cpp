@@ -272,6 +272,8 @@ Object falBody(const Request& q, const QStringList& images) {
         return falInput(q, images);
     if (q.route == "fal.sfx")
         return {{"text", q.prompt}, {"duration_seconds", q.seconds}, {"output_format", "mp3_44100_128"}};
+    if (route(q.route).task == Task::Score)
+        return {{"composition_plan", QJsonDocument::fromJson(q.model.toUtf8()).object()["plan"]}, {"output_format", "mp3_48000_192"}};
     if (route(q.route).task == Task::Voice) {
         Object body{{"text", q.prompt}, {"seed", q.seed}};
         if (q.route == "fal.voices") {
@@ -439,6 +441,7 @@ Update output(const Job& j, const Reply& response) {
         break;
     case Task::Sound:
     case Task::Voice:
+    case Task::Score:
         file = object["audio"].toObject()["url"].toString();
         break;
     case Task::Text:

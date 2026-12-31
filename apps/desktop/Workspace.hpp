@@ -1,4 +1,5 @@
 #pragma once
+#include "creative/Clearing.hpp"
 #include "creative/Listener.hpp"
 #include "creative/Narrator.hpp"
 #include "media/Composition.hpp"
@@ -12,6 +13,7 @@ struct Paths {
     std::shared_ptr<providers::Runtime> runtime = {};
     QString listener = {}; // Transcription helper. Empty uses the one beside the app.
 };
+constexpr auto placedScoreKey = "placed-score";
 struct State {
     QString folder;
     ProjectView view;
@@ -27,6 +29,8 @@ struct State {
     QVariantMap metadata = {};
     QJsonArray motionDrafts = {};
     creative::Narration narration = {};
+    creative::Clearing clearing = {};
+    QString placedScore = {}; // The last score from a service that went into a cut.
 };
 struct Review {
     QString path;

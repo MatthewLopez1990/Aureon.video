@@ -41,7 +41,7 @@ void stemCut(const QString& fixture) {
     editor.labelTrack(true, 1, "Dialogue", 3);
     wait(editor);
     editor.matchCut(false, true, false, true, true);
-    wait(editor);
+    wait(editor, 60000);
     check(editor.tracks()[2].toMap()["label"] == "Dialogue" &&
               editor.tracks()[2].toMap()["contents"].toString().isEmpty() &&
               editor.tracks()[1].toMap()["label"] == "Effects" &&
@@ -55,7 +55,7 @@ void stemCut(const QString& fixture) {
     editor.undo();
     wait(editor);
     editor.matchCut(false, true, false, true);
-    wait(editor);
+    wait(editor, 60000);
     const auto tracks = editor.tracks();
     check(editor.duration() == 240 && editor.sequenceList().size() == 3 && tracks.size() == 3 &&
               tracks[1].toMap()["contents"] == "Effects" && tracks[2].toMap()["contents"] == "Music" &&
@@ -76,7 +76,7 @@ void stemCut(const QString& fixture) {
     editor.splitAt(120);
     wait(editor);
     editor.matchCut(true, true, true, true, true);
-    wait(editor);
+    wait(editor, 60000);
     check(editor.tracks().size() == 4 && editor.clipCount() == 7 &&
               editor.tracks().last().toMap()["label"] == "Score" && editor.duration() == 240,
           "Two editable parts per stem plus one continuous score across the cut");

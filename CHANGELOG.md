@@ -2,6 +2,14 @@
 
 Changes people will notice in each published version of Aureon.video.
 
+## [0.4.0](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.4.0) · 30 December 2026
+
+- **One score replaces the music in your shots.** **Make a score** no longer lays its music over what the shots came with. It takes that music out of every clip first and keeps the voices, water, wind and rooms. This happens on your Mac, your recordings never change, and one undo or **Shots’ own music** brings everything back. You can also only take the music out. **Quick Edit** does the same when you ask it for one score. It needs a Mac.
+- **Music that knows the story.** The composer now works like a film composer. Before it writes, it decides what your film is about, whose theme it needs, where it turns and where silence says more. It reads what is said in each shot, gives every section one job in the story, and lets the last seconds belong to the place you filmed.
+- **A choice of players.** Aureon’s own orchestra is free. **Eleven Music 2.5** on fal can perform the same plan for $0.60 for each started minute, and you see the price before anything is sent.
+- **A better orchestra.** Strings and winds carry one note into the next instead of starting each one again, repeated notes are never the same recording twice, and the violins sit across the stage as a group.
+- **Fixed.** A new score plays even if you muted the one before it.
+
 ## [0.3.0](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.3.0) · 30 December 2026
 
 - **One narrator for the whole film.** Open **Sound → One narrator** and one voice says every line again. Use the voice of a line you like, one of nine ready-made voices, or your Mac’s own voice to try it for free. Aureon finds the lines, takes the old voices out of the sound and puts the new ones in at the same moments. The wind, water and rooms around them stay, and captions and music follow. You see the price before anything is sent, can change any line or leave it out, and can bring the original voices back at any time. It needs a Mac.

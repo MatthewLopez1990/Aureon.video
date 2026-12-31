@@ -32,6 +32,8 @@ struct Job {
     // single job from older versions still returns as a candidate for manual selection.
     bool autoUse = false;
     bool online() const { return terms.value("remote").toBool(); }
+    // Still going on by itself. A paused or uncertain job waits for the editor.
+    bool underway() const { return !terminal(phase) && phase != Phase::Paused && phase != Phase::Uncertain; }
 };
 QString jobGuidance(const Job&);
 QString pendingMessage(const Job&);

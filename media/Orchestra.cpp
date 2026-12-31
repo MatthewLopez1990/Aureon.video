@@ -114,6 +114,7 @@ struct Recording {
     double pitch;
     int layer;
     Sample start, frames;
+    Sample spoken = 0; // When a bow or a breath has reached its full sound.
 };
 struct Section {
     bool held = false;
@@ -124,6 +125,21 @@ struct Section {
         return qFromLittleEndian<qint16>(pcm.constData() + i * 4 + channel * 2) / 32768.f;
     }
 };
+Sample spokenAt(const Section& section, const Recording& note) {
+    constexpr Sample block = rate / 40;
+    const Sample blocks = std::min<Sample>(note.frames / block, 60);
+    std::vector<double> level;
+    double usual = 0;
+    for (Sample b = 0; b < blocks; ++b) {
+        double sum = 0;
+        for (Sample i = b * block; i < (b + 1) * block; ++i)
+            sum += std::pow(section.at(note.start + i, 0), 2) + std::pow(section.at(note.start + i, 1), 2);
+        level.push_back(std::sqrt(sum));
+        usual += level.back() / double(blocks);
+    }
+    const auto full = std::ranges::find_if(level, [&](double x) { return x >= usual; });
+    return std::min<Sample>(full - level.begin(), blocks / 2) * block;
+}
 using SectionPtr = std::shared_ptr<const Section>;
 SectionPtr load(const QString& name, const Work& work) {
     QFile list(":/orchestra/orchestra.json");
@@ -146,6 +162,9 @@ SectionPtr load(const QString& name, const Work& work) {
     const Sample samples = section->pcm.size() / 4;
     std::erase_if(section->notes, [&](const Recording& r) { return r.start + r.frames > samples; });
     ensure(!section->notes.empty(), "The orchestra is damaged. Reinstall Aureon.video.");
+    if (section->held)
+        for (auto& note : section->notes)
+            note.spoken = spokenAt(*section, note);
     return section;
 }
 struct Playing {
@@ -153,12 +172,14 @@ struct Playing {
     int split = 0;
     double level = 1, release = .35, early = 0; // Seconds; `early` gives a slow bow time to speak.
     bool felt = false;
+    int desks = 1;    // Groups of players that share the part, each in its own way.
+    double lend = 3.5; // Semitones to the neighbor whose recording it can borrow. A trembling bow has no clear pitch to match.
 };
 std::optional<Playing> recorded(const QString& id) {
     static const std::map<QString, Playing> all{
         {"piano", {"piano", {}, 0, 1, .4}},          {"felt", {"piano", {}, 0, 1.5, .6, 0, true}},
         {"harp", {"harp", {}, 0, .95, 1.6}},         {"pluck", {"pluck", "lowpluck", 57, .62, .45}},
-        {"strings", {"strings", "violas", 57, .8, .95, .05}}, {"tremolo", {"tremolo", "lowtremolo", 57, .55, .7, .03}},
+        {"strings", {"strings", "violas", 57, .8, .95, .05, false, 2}}, {"tremolo", {"tremolo", "lowtremolo", 57, .55, .7, .03, false, 1, 0}},
         {"cello", {"cello", {}, 0, .95, .85, .05}},   {"bass", {"bass", {}, 0, 1.15, .4, .04}},
         {"horn", {"horn", {}, 0, .8, .3, .03}},      {"flute", {"flute", {}, 0, .62, .22, .02}},
         {"clarinet", {"clarinet", {}, 0, .66, .22, .02}}, {"oboe", {"oboe", {}, 0, .5, .2, .02}},
@@ -167,7 +188,22 @@ std::optional<Playing> recorded(const QString& id) {
     const auto found = all.find(id);
     return found == all.end() ? std::nullopt : std::optional(found->second);
 }
-void sound(Stereo& out, const Section& section, const Playing& how, const Tone& tone, double pan, double gain, int turn, Hand& hand) {
+// Notes that follow each other in a line share one bow or one breath.
+struct Slur {
+    bool from = false, into = false; // It goes on from the note before, and leads into the next.
+};
+std::vector<Slur> slursIn(const std::vector<Tone>& tones) {
+    constexpr double overlap = .25, gap = .07, leap = 7;
+    std::vector<Slur> slurs(tones.size());
+    for (size_t i = 0; i < tones.size(); ++i)
+        for (size_t j = 0; j < tones.size(); ++j) {
+            const double rest = tones[j].at - tones[i].at - tones[i].length, step = std::abs(tones[j].pitch - tones[i].pitch);
+            if (tones[j].at > tones[i].at && rest > -overlap && rest < gap && step > 0 && step <= leap)
+                slurs[i].into = slurs[j].from = true;
+        }
+    return slurs;
+}
+void sound(Stereo& out, const Section& section, const Playing& how, const Tone& tone, Slur slur, double pan, double gain, int turn, Hand& hand) {
     const int layer = how.felt || section.layers < 2 ? 0 : std::min(section.layers - 1, int(tone.loud * section.layers * .999 + (section.held ? -.12 : .1)));
     const auto far = [&](const Recording& r) { return std::abs(r.pitch - tone.pitch) + 40 * std::abs(r.layer - layer); };
     const Recording *best = nullptr, *next = nullptr;
@@ -177,26 +213,27 @@ void sound(Stereo& out, const Section& section, const Playing& how, const Tone& 
             best = &note;
         } else if (!next || far(note) < far(*next))
             next = &note;
-    // A repeated strike borrows its neighbor's recording every other time, so it never sounds like a machine.
-    if (!section.held && turn % 2 && next && far(*next) < 5)
+    // A repeated note borrows its neighbor's recording every other time, so it never sounds like a machine.
+    if (turn % 2 && next && far(*next) < (section.held ? how.lend : 5))
         best = next;
     const bool unpitched = how.section == "drum";
     const double ratio = unpitched ? 1 + hand.around(.02) : std::pow(2, (tone.pitch - best->pitch + hand.around(.03)) / 12);
     const double force = std::pow(tone.loud, 1.25) * how.level * gain * 1.15;
     const auto place = seat(pan, force);
-    const Sample start = std::max<Sample>(0, Sample((tone.at - how.early) * rate));
-    const Sample let = Sample((tone.at + tone.length) * rate), done = let + Sample(how.release * rate);
-    const double attack = section.held ? std::min((.05 + .3 * (1 - tone.loud)) * rate, tone.length * .4 * rate) : 24;
+    const bool from = section.held && slur.from, into = section.held && slur.into;
+    const Sample start = std::max<Sample>(0, Sample((tone.at - (from ? .06 : how.early)) * rate));
+    const Sample let = Sample((tone.at + tone.length) * rate), done = let + Sample((into ? std::min(.3, how.release) : how.release) * rate);
+    const double attack = !section.held ? 24 : from ? (.11 + hand.around(.04)) * rate : std::min((.05 + .3 * (1 - tone.loud)) * rate, tone.length * .4 * rate);
     // Soft notes are darker as well as quieter. Felt between hammer and string darkens every note.
     const double open = how.felt ? 900 + 2200 * tone.loud : 1800 + (section.held ? 10500 : 16000) * tone.loud;
     const float pass = float(1 - std::exp(-tau * std::min(open, 20000.) / rate));
     std::array<float, 2> low{}, lower{};
     // A long note is played on by joining the middle of the recording to itself.
-    const double from = .9 * rate, last = double(best->frames) - 4, blend = std::min(.8 * rate, (last - from) * .4);
-    const bool joins = section.held && last - from > .8 * rate;
+    const double middle = .9 * rate, last = double(best->frames) - 4, blend = std::min(.8 * rate, (last - middle) * .4);
+    const bool joins = section.held && last - middle > .8 * rate;
     // No bow or breath is ever perfectly level.
     const double swell = section.held ? .1 + .05 * hand.around(1) : 0, slow = tau * (.13 + .04 * hand.around(1)) / rate, lean = hand.around(1.2);
-    double head = 0, tail = -1;
+    double head = from ? double(best->spoken) + (.06 + hand.around(.05)) * rate : 0, tail = -1; // A slurred note has no attack of its own.
     for (Sample i = start; i < std::min<Sample>(done, Sample(out.l.size())); ++i) {
         const auto read = [&](double position, int channel) {
             const Sample k = Sample(position);
@@ -215,7 +252,7 @@ void sound(Stereo& out, const Section& section, const Playing& how, const Tone& 
         double fresh = 1;
         if (joins && head > last - blend) {
             if (tail < 0)
-                tail = from;
+                tail = middle;
             fresh = std::clamp((last - head) / blend, 0., 1.);
         }
         for (int channel = 0; channel < 2; ++channel) {
@@ -294,17 +331,31 @@ Stereo playPart(const Player& player, const Sections& sections, size_t samples, 
     Hand hand(seed);
     const auto how = recorded(player.instrument);
     std::map<int, int> turns;
-    for (auto tone : player.tones) {
+    const auto slurs = slursIn(player.tones);
+    for (size_t i = 0; i < player.tones.size(); ++i) {
+        auto tone = player.tones[i];
         work.check();
         tone.at = std::max(0., tone.at + (tone.at > 0 ? hand.around(.011) : 0));
         tone.loud = std::clamp(tone.loud * (1 + hand.around(.1)), .02, 1.);
         tone.length = std::max(.03, tone.length);
         if (tone.at * rate >= double(samples))
             continue;
-        if (how)
-            sound(out, *sections.at(!how->lower.isEmpty() && tone.pitch < how->split ? how->lower : how->section), *how, tone, player.pan, player.level,
-                  turns[int(std::lround(tone.pitch))]++, hand);
-        else if (player.instrument == "swell")
+        if (how) {
+            const auto& section = *sections.at(!how->lower.isEmpty() && tone.pitch < how->split ? how->lower : how->section);
+            int& turn = turns[int(std::lround(tone.pitch))];
+            for (int desk = 0; desk < how->desks; ++desk) {
+                auto own = tone;
+                double pan = player.pan, level = player.level;
+                if (how->desks > 1) {
+                    own.at = std::max(0., tone.at + hand.around(.02));
+                    own.pitch += hand.around(.05);
+                    pan += desk ? .22 : -.22;
+                    level *= .74;
+                }
+                sound(out, section, *how, own, slurs[i], pan, level, turn + desk, hand);
+            }
+            ++turn;
+        } else if (player.instrument == "swell")
             gather(out, tone, seat(player.pan, player.level), hand);
         else if (player.instrument == "pad")
             breathe(out, tone, player.pan, player.level, hand);

@@ -1,0 +1,103 @@
+[
+  {
+    "metadataOutputVersion" : "3.0",
+    "storagePrecision" : "Float32",
+    "outputSchema" : [
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float32",
+        "formattedType" : "MultiArray (Float32 1 × 2 × 1025 × 517)",
+        "shortDescription" : "",
+        "shape" : "[1, 2, 1025, 517]",
+        "name" : "music",
+        "type" : "MultiArray"
+      }
+    ],
+    "modelParameters" : [
+
+    ],
+    "specificationVersion" : 7,
+    "mlProgramOperationTypeHistogram" : {
+      "Stack" : 7,
+      "Ios16.logicalAnd" : 40,
+      "Ios16.leakyRelu" : 243,
+      "Ios16.matmul" : 136,
+      "Ios16.reduceMax" : 6,
+      "SliceByIndex" : 373,
+      "Ios16.lstm" : 4,
+      "Ios16.abs" : 6,
+      "Concat" : 51,
+      "Ios16.linear" : 82,
+      "Ios16.pow" : 6,
+      "Ios16.reduceSum" : 52,
+      "Ios16.cumsum" : 4,
+      "Ios16.sqrt" : 766,
+      "Ios16.equal" : 12,
+      "Ios16.reshape" : 1506,
+      "Ios16.mul" : 1142,
+      "Ios16.topk" : 4,
+      "Ios16.gather" : 256,
+      "Ios16.less" : 28,
+      "Squeeze" : 4,
+      "Ios16.realDiv" : 776,
+      "Ios16.log" : 10,
+      "Ios16.batchNorm" : 232,
+      "Ios16.tanh" : 4,
+      "Ios16.sin" : 4,
+      "Ios16.conv" : 791,
+      "Ios16.greater" : 16,
+      "Ios16.cast" : 48,
+      "Ios16.add" : 1752,
+      "Ios16.cos" : 4,
+      "ExpandDims" : 3,
+      "Ios16.atan" : 8,
+      "Ios16.sigmoid" : 142,
+      "Ios16.exp" : 4,
+      "Ios16.sub" : 961,
+      "Ios16.square" : 744,
+      "Transpose" : 274,
+      "Ios16.reduceMean" : 1514,
+      "Ios16.relu" : 30,
+      "Ios16.clip" : 16,
+      "Ios16.softmax" : 64,
+      "Tile" : 2
+    },
+    "computePrecision" : "Mixed (Float32, Int32)",
+    "isUpdatable" : "0",
+    "stateSchema" : [
+
+    ],
+    "availability" : {
+      "macOS" : "13.0",
+      "tvOS" : "16.0",
+      "visionOS" : "1.0",
+      "watchOS" : "9.0",
+      "iOS" : "16.0",
+      "macCatalyst" : "16.0"
+    },
+    "modelType" : {
+      "name" : "MLModelType_mlProgram"
+    },
+    "userDefinedMetadata" : {
+      "com.github.apple.coremltools.conversion_date" : "2026-12-30",
+      "com.github.apple.coremltools.source" : "torch==2.7.0",
+      "com.github.apple.coremltools.version" : "9.0",
+      "com.github.apple.coremltools.source_dialect" : "TorchScript"
+    },
+    "inputSchema" : [
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float32",
+        "formattedType" : "MultiArray (Float32 1 × 2 × 1025 × 517)",
+        "shortDescription" : "",
+        "shape" : "[1, 2, 1025, 517]",
+        "name" : "spectrum",
+        "type" : "MultiArray"
+      }
+    ],
+    "generatedClassName" : "Music2",
+    "method" : "predict"
+  }
+]

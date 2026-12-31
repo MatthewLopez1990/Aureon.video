@@ -88,6 +88,29 @@ void repeatedNotesDiffer() {
     const auto color = [&](double from) { return strength(pcm, hertz(84), from + .03, from + .4) / strength(pcm, hertz(72), from + .03, from + .4); };
     check(std::abs(color(1) / color(0) - 1) > .1 && std::abs(color(2) / color(1) - 1) > .1, "A repeated note is never the same recording twice");
 }
+// The level of one overtone in decibels, with its vibrato.
+double overtone(const QByteArray& pcm, double pitch, int n, double from, double to) {
+    double sum = 0;
+    for (int cents = -60; cents <= 60; cents += 10)
+        sum += std::pow(strength(pcm, hertz(pitch + cents / 100.) * n, from, to), 2);
+    return 10 * std::log10(sum + 1e-12);
+}
+void bowsAreNeverTheSameTwice() {
+    for (const auto* player : {"cello", "bass", "strings", "clarinet"}) {
+        const double pitch = player == std::string("strings") || player == std::string("clarinet") ? 69 : 41;
+        const auto pcm = perform({{player, {{0, 1, pitch, .6}, {1.5, 1, pitch, .6}, {3, 1, pitch, .6}}}}, 4.5, 0);
+        // The overtones against the note itself tell one recording from another.
+        const auto change = [&](double one, double other) {
+            double sum = 0;
+            for (int n = 2; n <= 5; ++n)
+                sum += std::abs((overtone(pcm, pitch, n, one + .3, one + .9) - overtone(pcm, pitch, 1, one + .3, one + .9)) -
+                                (overtone(pcm, pitch, n, other + .3, other + .9) - overtone(pcm, pitch, 1, other + .3, other + .9)));
+            return sum / 4;
+        };
+        const double least = std::min(change(0, 1.5), change(1.5, 3));
+        check(least > 1.5, std::string(player) + " never repeats a note with the same recording: " + std::to_string(least));
+    }
+}
 void longNotesAreHeld() {
     const auto pcm = perform({{"cello", {{0, 14, 50, .6}}}}, 15, 0);
     double least = 1, most = 0;
@@ -97,6 +120,21 @@ void longNotesAreHeld() {
         most = std::max(most, level);
     }
     check(least > .3 * most, "A note longer than its recording never sags or stops");
+}
+void linesAreOneBreath() {
+    for (const auto* player : {"cello", "strings", "clarinet", "flute", "oboe", "horn"}) {
+        const double low = player == std::string("cello") || player == std::string("horn") ? 50 : 67;
+        const auto line = [&](double length) { return perform({{player, {{.2, length, low, .5}, {1.7, length, low + 2, .5}, {3.2, length, low + 4, .5}}}}, 5, 0); };
+        const auto dip = [&](const QByteArray& pcm) {
+            double least = 1, before = rms(pcm, 1.1, 1.5);
+            for (double t = 1.6; t < 1.95; t += .025)
+                least = std::min(least, rms(pcm, t, t + .05));
+            return -20 * std::log10(least / before);
+        };
+        const double joined = dip(line(1.5)), apart = dip(line(.9));
+        check(joined < 4.5, std::string(player) + " carries one note into the next: " + std::to_string(joined));
+        check(apart > joined + 3, std::string(player) + " still breathes where the music rests: " + std::to_string(apart));
+    }
 }
 void accentsStayInTheMusic() {
     // A hard, low piano note after soft strings, as at the turn of a story.
@@ -119,6 +157,8 @@ int main(int argc, char** argv) {
         aFullOrchestraNeverClips();
         aHallRingsOn();
         longNotesAreHeld();
+        bowsAreNeverTheSameTwice();
+        linesAreOneBreath();
         repeatedNotesDiffer();
         accentsStayInTheMusic();
     });

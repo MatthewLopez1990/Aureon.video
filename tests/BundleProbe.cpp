@@ -1,8 +1,9 @@
 #include "BundleProbe.hpp"
-#include "Talker.hpp"
+#include "Players.hpp"
 #include "apps/desktop/Film.hpp"
 #include "creative/LocalProvider.hpp"
 #include "media/Codec.hpp"
+#include "media/Music.hpp"
 #include "media/Orchestra.hpp"
 #include "media/Sound.hpp"
 #include "media/Voice.hpp"
@@ -100,6 +101,24 @@ int verifyVoice() {
         return 2;
     }
     out << "VOICE_OK" << Qt::endl;
+    return 0;
+}
+// The model inside the app takes a tune out of a windy field and leaves the wind.
+int verifyMusic() {
+    QTextStream out(stdout);
+    try {
+        const auto field = wind(5, .03), song = tune(5), scene = mixed(field, song);
+        const auto left = media::withoutMusic(scene, media::liftMusic(scene, {}));
+        const double music = gone(song, left), place = levelOf(left, sampleRate, 4 * sampleRate) - levelOf(field, sampleRate, 4 * sampleRate);
+        if (music < 12 || std::abs(place) > 2) {
+            out << "The tune is " << music << " dB quieter and the field changed by " << place << " dB" << Qt::endl;
+            return 2;
+        }
+    } catch (const std::exception& e) {
+        out << e.what() << Qt::endl;
+        return 2;
+    }
+    out << "MUSIC_OK" << Qt::endl;
     return 0;
 }
 void verifyConnections(QQuickWindow& window, Studio& studio) {

@@ -39,8 +39,10 @@ void Film::reset(const State* state) {
     closeMotion();
     motionDrafts = state ? state->motionDrafts : QJsonArray{};
     narrator = state ? state->narration : Narration{};
+    clearing = state ? state->clearing : creative::Clearing{};
+    placedScore = state ? state->placedScore : QString();
     heardLines.reset();
-    voiceArrived = false;
+    voiceArrived = scoreArrived = false;
     resetTasks();
     stillsWork.cancel();
     stopComparison();
@@ -225,7 +227,7 @@ QVariantList Film::takes() const {
     QVariantList list;
     for (auto i = book.takes.crbegin(); i != book.takes.crend(); ++i) {
         const auto& t = *i;
-        if (t.removed || providers::saysLines(t.route)) // Narration is kept in its own list.
+        if (t.removed || providers::forFilm(t.route)) // Narration and scores are kept in their own places.
             continue;
         bool old = t.late;
         if (!t.shot.isEmpty()) {

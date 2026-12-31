@@ -1,6 +1,6 @@
 # Install Aureon.video on a Mac
 
-[Documentation index](README.md) · [Download the DMG](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.3.0/Aureon.video-0.3.0-macOS-universal.dmg) · [Release page](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.3.0)
+[Documentation index](README.md) · [Download the DMG](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.4.0/Aureon.video-0.4.0-macOS-universal.dmg) · [Release page](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.4.0)
 
 ## Before you download
 
@@ -14,7 +14,7 @@ The built-in samples, editing tools and export work without a model, subscriptio
 
 ## Copy the app
 
-1. On the [v0.3.0 release](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.3.0), open **Assets** and choose **Aureon.video-0.3.0-macOS-universal.dmg**. You do not need a GitHub account.
+1. On the [v0.4.0 release](https://github.com/MatthewLopez1990/Aureon.video/releases/tag/v0.4.0), open **Assets** and choose **Aureon.video-0.4.0-macOS-universal.dmg**. You do not need a GitHub account.
 2. Open the DMG from Downloads. If the window does not appear, choose **Aureon.video** in the Finder sidebar under **Locations**.
 3. Drag **Aureon.video** on the left to **Applications** on the right. If you already have Aureon, quit it and choose **Replace** when Finder asks. With a keyboard, select the app, press **⌘C**, open Applications with **⇧⌘A** and press **⌘V**.
 4. Wait for copying to finish. Eject the disk using its eject symbol in Finder, then open **Applications → Aureon.video**.
@@ -35,12 +35,12 @@ To connect a video service or writer, choose **Set up video & AI**. The editor c
 
 This optional check compares the bytes you downloaded with the checksums in the same release. It cannot identify the developer or replace Apple notarization.
 
-1. Put [SHA256SUMS.txt](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.3.0/SHA256SUMS.txt) and the DMG in Downloads. Keep their original filenames.
+1. Put [SHA256SUMS.txt](https://github.com/MatthewLopez1990/Aureon.video/releases/download/v0.4.0/SHA256SUMS.txt) and the DMG in Downloads. Keep their original filenames.
 2. Open Terminal and run the following commands.
 
 ```sh
 cd ~/Downloads
-grep '  Aureon.video-0.3.0-macOS-universal.dmg$' SHA256SUMS.txt | shasum -a 256 -c -
+grep '  Aureon.video-0.4.0-macOS-universal.dmg$' SHA256SUMS.txt | shasum -a 256 -c -
 ```
 
 Look for **OK** next to the filename. If it fails or no filename appears, stop and download the matching files from the release again. Report repeated failures [privately](../SECURITY.md).

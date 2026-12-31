@@ -3,6 +3,7 @@
 #include "creative/MotionRecipe.hpp"
 #include "media/Codec.hpp"
 #include <QCryptographicHash>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <algorithm>
@@ -371,9 +372,33 @@ const QList<ReadyVoice>& readyVoices() {
 bool saysLines(const QString& id) {
     return std::ranges::any_of(voiceCatalog(), [&](const Route& r) { return r.id == id; });
 }
+const QList<Route>& scoreCatalog() {
+    static const QList<Route> list = {
+        {"fal.score", "Eleven Music 2.5", "elevenlabs/music/v2.5", Service::Fal, Task::Score, 0, 0, 3, 600, 600000, "minute", "MP3 • 48 kHz",
+         1, -1, 700, {}, ReferenceMode::None, {}, "2026-12-30"}};
+    return list;
+}
+bool playsScores(const QString& id) {
+    return std::ranges::any_of(scoreCatalog(), [&](const Route& r) { return r.id == id; });
+}
+bool forFilm(const QString& id) {
+    return saysLines(id) || playsScores(id);
+}
 namespace {
+// The parts have to be playable, and together as long as the film.
+bool playable(const QJsonArray& chunks, int seconds) {
+    qint64 total = 0;
+    for (const auto value : chunks) {
+        const auto chunk = value.toObject();
+        const int length = chunk["duration_ms"].toInt();
+        if (length < 3000 || length > 120000 || chunk["text"].toString().isEmpty() || chunk["positive_styles"].toArray().isEmpty())
+            return false;
+        total += length;
+    }
+    return !chunks.isEmpty() && chunks.size() <= 30 && total <= seconds * 1000LL && total > (seconds - 1) * 1000LL;
+}
 const Route* findRoute(const QString& id) {
-    for (const auto* list : {&catalog(), &continuationCatalog(), &editCatalog(), &coverCatalog(), &voiceCatalog()})
+    for (const auto* list : {&catalog(), &continuationCatalog(), &editCatalog(), &coverCatalog(), &voiceCatalog(), &scoreCatalog()})
         if (const auto it = std::ranges::find(*list, id, &Route::id); it != list->end())
             return &*it;
     return nullptr;
@@ -467,6 +492,8 @@ QString explain(const Request& q) {
         if (q.route == "fal.narrator" ? !creative::validDigest(voice) : std::ranges::find(readyVoices(), voice, &ReadyVoice::name) == readyVoices().end())
             return "Choose the narrator’s voice again.";
     }
+    if (r.task == Task::Score && !playable(QJsonDocument::fromJson(q.model.toUtf8()).object()["plan"].toObject()["chunks"].toArray(), q.seconds))
+        return "Describe the score again. The film may have changed.";
     if (r.service == Service::Ollama && q.model.trimmed().isEmpty())
         return "Enter the name of an installed local model.";
     if (!q.aspectRatio.isEmpty() && !creative::validAspectRatio(q.aspectRatio))
@@ -483,6 +510,8 @@ Money quote(const Request& request) {
     if (r.unit == "megapixel")
         // Reserve whole decimal megapixels, conservatively rounding the 1024-square output up.
         return ((1024LL * 1024 + 999999) / 1000000) * r.unitCost;
+    if (r.unit == "minute")
+        return (request.seconds + 59) / 60 * r.unitCost;
     if (r.unit == "character")
         return request.prompt.size() * r.unitCost;
     if (r.unit == "second") {

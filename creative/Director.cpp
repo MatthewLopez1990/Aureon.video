@@ -1145,13 +1145,18 @@ Commission commissionFor(const Dailies& f, const EditPlan& p, const std::vector<
     Commission c;
     c.seconds = secondsOf(film.length(), film.rate);
     c.lines = linesSaid(film, speech);
+    const auto words = spokenWords(film, speech);
     for (size_t i = 0; i < std::min(shots.size(), p.cuts.size()); ++i) {
         const auto& picture = *shots[i].picture;
         const auto index = size_t(p.cuts[i].take);
         const auto& take = f.takes.at(index);
         const Watched seen = index < p.log.size() ? p.log[index] : Watched{};
         const auto shows = seen.sees.isEmpty() ? (take.name + ". " + take.note).simplified() : seen.sees;
-        c.scenes.push_back({secondsOf(picture.at, film.rate), secondsOf(picture.end(), film.rate), shows, seen.look});
+        QStringList says;
+        for (const auto& word : words)
+            if (const int middle = (word.frames.first + word.frames.end) / 2; middle >= picture.at && middle < picture.end())
+                says << QString::fromStdString(word.text);
+        c.scenes.push_back({secondsOf(picture.at, film.rate), secondsOf(picture.end(), film.rate), shows, seen.look, says.join(' ')});
         // Lines that only the editor heard, where nothing was transcribed.
         if (!shots[i].sound || take.words.size() > 1)
             continue;

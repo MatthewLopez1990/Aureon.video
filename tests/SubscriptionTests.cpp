@@ -189,7 +189,8 @@ int codex(const QStringList& args) {
                     kinds << value.toObject()["type"].toString().remove("local");
                     told += value.toObject()["text"].toString();
                 }
-                check(params["model"] == "gpt-6.3-astra" && params["effort"] == "medium" && !told.contains("Golden Hour") &&
+                // A composer takes the time to think a whole piece through.
+                check(params["model"] == "gpt-6.3-astra" && params["effort"] == (wanted.contains("sections") ? "high" : "medium") && !told.contains("Golden Hour") &&
                           !told.contains("/Users/") && !told.contains(".mp4"),
                       "Footage is described without file names or places");
                 const auto order = kinds.join(' ');

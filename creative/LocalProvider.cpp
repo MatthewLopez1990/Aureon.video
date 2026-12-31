@@ -208,12 +208,12 @@ providers::Result acceptOutput(const Workload& input, const media::Engine& engin
         return {{}, storeReference(input.folder, loadPicture(file))};
     auto candidate =
         engine.ingest(input.folder, file, Origin::Link, {}, media::Work{work.cancelled, {}});
-    const bool sound = r.task == providers::Task::Sound || r.task == providers::Task::Voice;
+    const bool sound = r.task == providers::Task::Sound || q.forFilm();
     ensure(candidate.file.source.audioOnly == sound, "The provider returned a different media type.");
     QString acceptedFile = file;
     QTemporaryDir normDir;
-    // A line of narration gets the level of the one it replaces later.
-    if (input.normalizeAudio && r.task != providers::Task::Voice && candidate.file.source.hasAudio && normDir.isValid()) {
+    // Narration and scores get their level when they are placed.
+    if (input.normalizeAudio && !q.forFilm() && candidate.file.source.hasAudio && normDir.isValid()) {
         const QString suffix = QFileInfo(file).suffix().toLower();
         const QString leveled = normDir.filePath("leveled." + (suffix.isEmpty() ? QString("wav") : suffix));
         if (media::normalizeAudioFile(file, leveled, sound, work, takeLoudness(q))) {

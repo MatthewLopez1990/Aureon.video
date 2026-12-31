@@ -1,8 +1,10 @@
 #pragma once
 #include "Transport.hpp"
 #include "creative/Assembly.hpp"
+#include "creative/Clearing.hpp"
 #include "creative/Listener.hpp"
 #include "creative/Narrator.hpp"
+#include "creative/Score.hpp"
 #include "creative/ShotFix.hpp"
 #include "providers/Connections.hpp"
 #include <QMap>
@@ -16,6 +18,7 @@ namespace aureon::desktop {
 class Studio;
 class Workspace;
 struct State;
+struct Cleared;
 inline QString referenceModeName(providers::ReferenceMode mode) {
     switch (mode) {
     case providers::ReferenceMode::References:
@@ -43,6 +46,8 @@ class Film final : public QObject {
     Q_PROPERTY(QVariantList writers READ writers NOTIFY connectionsChanged)
     Q_PROPERTY(QVariantList composers READ composers NOTIFY connectionsChanged)
     Q_PROPERTY(QVariantMap score READ score NOTIFY scoreChanged)
+    Q_PROPERTY(QVariantMap scoring READ scoring NOTIFY scoringChanged)
+    Q_PROPERTY(QVariantList performers READ performers CONSTANT)
     Q_PROPERTY(QVariantMap narration READ narration NOTIFY narrationChanged)
     Q_PROPERTY(QVariantList readyVoices READ readyVoices CONSTANT)
     Q_PROPERTY(QVariantMap defaults READ defaults NOTIFY connectionsChanged)
@@ -184,7 +189,16 @@ class Film final : public QObject {
     // Original music for the open cut: its title and what it says about itself, or nothing.
     QVariantMap score() const;
     QVariantList composers() const;
-    Q_INVOKABLE void makeScore(const QString& direction, const QString& service, bool revise = false);
+    // Who can play a score. Empty is the orchestra in the app, and anyone else is paid by the minute.
+    QVariantList performers() const;
+    // Whether the shots play without their own music, and how a score from a service is going.
+    QVariantMap scoring() const;
+    Q_INVOKABLE QVariantMap estimateScore(const QString& performer) const;
+    // Writes one score for the open cut. `clear` takes the music out of its shots first, so nothing plays under it.
+    Q_INVOKABLE void makeScore(const QString& direction, const QString& service, bool revise = false, const QString& performer = {}, bool clear = true);
+    Q_INVOKABLE void placeScore();
+    Q_INVOKABLE void takeMusicOut();
+    Q_INVOKABLE void ownMusic();
     // One voice for every line of the open cut: what each line says, who says it, and how recording is going.
     // A voice is {route}, with the name of a ready-made one or the line whose speaker should say them all.
     QVariantMap narration() const;
@@ -377,6 +391,7 @@ class Film final : public QObject {
     void falPage(QString category, QVariantList models, QString nextCursor);
     void updated();
     void scoreChanged();
+    void scoringChanged();
     void narrationChanged();
     void suggestionChanged();
     void writingReviewChanged();
@@ -406,6 +421,18 @@ class Film final : public QObject {
     void inserted();
 
   private:
+    creative::Clearing clearing; // Saved with the project.
+    QString placedScore;
+    bool scoreArrived = false;
+    int scoreUnderway() const;
+    const providers::Job* orderedScore() const;
+    const creative::Take* waitingScore() const;
+    static providers::Request scoreRequest(const QString& performer, const creative::Score&, const Sequence& cut, bool clear);
+    std::function<void()> putIn(Workspace&, const media::Engine&, const ProjectView&, const creative::Score&, const QByteArray& pcm,
+                                const std::vector<std::pair<double, double>>& lines, Cleared, const media::Work&, const QString& order = {});
+    void settleScore();
+    // What an order costs on top of everything else in this project, and what stands in its way.
+    QVariantMap orderTerms(const providers::Route&, providers::Money total, QString issue, bool sends = true) const;
     creative::Narration narrator; // Saved with the project.
     struct HeardLines {
         Id cut;

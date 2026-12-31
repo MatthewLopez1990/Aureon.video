@@ -12,5 +12,6 @@ void verifyExample(desktop::Studio& studio);
 int verifyScore();
 // Says one line, then takes it out of the wind again.
 int verifyVoice();
+int verifyMusic();
 void verifySample(desktop::Studio& studio);
 } // namespace aureon::test

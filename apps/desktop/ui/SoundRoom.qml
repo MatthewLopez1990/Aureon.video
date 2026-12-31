@@ -376,14 +376,16 @@ Item {
                         glyph: "audio"
                         nameTag: "currentScore"
                         title: Film.score.title || "Score"
-                        about: Film.score.title ? Film.score.about || "One piece of music under your whole cut."
-                                                : "One piece of original music for the whole cut."
+                        about: Film.scoring.underway > 0 ? "Your score is being played. It goes in when it is ready."
+                               : Film.scoring.waiting ? "A score you ordered is ready. Open it to put it in."
+                               : Film.score.title ? Film.score.about || "One piece of music under your whole cut."
+                               : Film.scoring.cleared ? "Your shots play without the music they came with." : "One piece of original music, in place of what your shots came with."
                         Tool {
                             objectName: "openScore"
                             text: Film.score.title ? "Change…" : "Make a score…"
                             small: true
                             primary: !Film.score.title
-                            hint: "Have Astra, Claude or this device write music for your film."
+                            hint: "Have one score written for your film, and take out the music its shots came with."
                             enabled: Studio.ready && !Studio.busy && !Studio.readOnly
                             onClicked: room.shell.dialogs.cutTools.openScore()
                         }
@@ -413,7 +415,7 @@ Item {
                             objectName: "matchCut"
                             Layout.fillWidth: true
                             text: "Match shots & sound…"
-                            hint: "Balance picture and volume or separate music and effects in a new cut."
+                            hint: "Balance picture and volume or separate music from everything else in a new cut."
                             enabled: Studio.ready && !Studio.busy && !Studio.readOnly
                             glyph: "color"
                             small: true

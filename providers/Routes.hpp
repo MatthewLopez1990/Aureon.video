@@ -25,7 +25,7 @@ struct VideoService {
 };
 const QList<VideoService>& videoServices();
 const VideoService* videoService(Service);
-enum class Task { Motion, Image, Sound, Text, Voice };
+enum class Task { Motion, Image, Sound, Text, Voice, Score };
 enum class ReferenceMode { None, StartFrame, References, VideoContinue, VideoEdit };
 struct Route {
     QString id, name, endpoint;
@@ -56,6 +56,11 @@ struct Route {
 // Models that say one line of narration.
 const QList<Route>& voiceCatalog();
 bool saysLines(const QString& route);
+// Models that play one piece of music for a whole film, from a description of every part.
+const QList<Route>& scoreCatalog();
+bool playsScores(const QString& route);
+// Goes straight into the film. It is not a shot that waits to be chosen.
+bool forFilm(const QString& route);
 struct ReadyVoice {
     QString name, about;
 };
@@ -72,6 +77,8 @@ struct Request {
     bool cover() const { return asset.isEmpty() && view == coverView; }
     bool picture() const { return !asset.isEmpty() || cover(); }
     bool voice() const { return saysLines(route); }
+    bool score() const { return playsScores(route); }
+    bool forFilm() const { return providers::forFilm(route); }
     QString effectiveAspectRatio() const {
         return aspectRatio.isEmpty() ? QStringLiteral("16:9") : aspectRatio;
     }

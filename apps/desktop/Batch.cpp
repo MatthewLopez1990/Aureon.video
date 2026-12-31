@@ -119,7 +119,7 @@ bool Film::videoWorking() const {
 }
 bool Film::videoSlotBusy(const QString& model) const {
     return std::ranges::any_of(queue.entries, [&](const Job& job) {
-        return !job.request.picture() && !job.request.voice() &&
+        return !job.request.picture() && !job.request.forFilm() &&
                (model.isEmpty() || (model == "local.canvas") == (job.request.route == "local.canvas")) &&
                (running.contains(job.id) ||
                 (job.phase == Phase::Approved && job.available && queue.issue.isEmpty()));
@@ -138,7 +138,7 @@ int Film::progress() const {
 QVariantMap Film::batch() const {
     if (batchIds.isEmpty())
         return {};
-    int ready = 0, waiting = 0, active = 0, activeImages = 0, activeVoices = 0, failed = 0;
+    int ready = 0, waiting = 0, active = 0, activeImages = 0, activeVoices = 0, activeScores = 0, failed = 0;
     bool canCancel = false;
     const Job* focus = nullptr;
     for (const auto& item : queue.entries) {
@@ -152,6 +152,7 @@ QVariantMap Film::batch() const {
             ++active;
             activeImages += item.request.picture();
             activeVoices += item.request.voice();
+            activeScores += item.request.score();
             if (!focus)
                 focus = &item;
             canCancel |= !item.cancel && route(item.request.route).canCancel();
@@ -165,7 +166,8 @@ QVariantMap Film::batch() const {
             {"active", active},
             {"activeImages", activeImages},
             {"activeVoices", activeVoices},
-            {"activeVideos", active - activeImages - activeVoices},
+            {"activeScores", activeScores},
+            {"activeVideos", active - activeImages - activeVoices - activeScores},
             {"failed", failed},
             {"index", active ? ready + 1 : ready},
             {"running", bool(active || waiting)},
@@ -197,7 +199,7 @@ QStringList Film::readyRequests() const {
         const auto& request = queue.at(it.key()).request;
         if (request.picture())
             ++images;
-        else if (request.voice())
+        else if (request.forFilm())
             ++voices;
         else if (request.route == "local.canvas")
             canvas = true;
@@ -210,7 +212,7 @@ QStringList Film::readyRequests() const {
         if (job.phase != Phase::Approved || !groups.contains(job.id) || running.contains(job.id))
             continue;
         const auto& q = job.request;
-        if (q.voice()) {
+        if (q.forFilm()) {
             if (voices >= 5)
                 continue;
             ++voices;
@@ -246,7 +248,7 @@ void Film::dispatch() {
         return idle(generation, [this] { dispatch(); });
     auto candidates = readyRequests();
     if (candidates.isEmpty())
-        return settleNarration();
+        return settleScore(), settleNarration();
     QStringList ready, skipped;
     QString message;
     const auto held = queue.exposure();
@@ -289,6 +291,7 @@ void Film::endTask(const QString& id, bool stopWaiting) {
     running.remove(id);
     withdrawn.remove(id);
     voiceArrived |= queue.at(id).request.voice();
+    scoreArrived |= queue.at(id).request.score();
     emit jobsChanged();
     if (stopWaiting) {
         QStringList waiting;

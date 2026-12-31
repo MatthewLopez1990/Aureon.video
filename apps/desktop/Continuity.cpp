@@ -4,6 +4,7 @@
 #include "creative/ClipReports.hpp"
 #include "creative/LocalMedia.hpp"
 #include "media/Codec.hpp"
+#include "media/Music.hpp"
 #include "media/Sound.hpp"
 #include <QTemporaryDir>
 #include <QtEndian>
@@ -74,7 +75,7 @@ void splitTracks(const QString& folder, const media::Engine& engine, Sequence& s
     seq.limiter = false;
     auto pcm = media::mixSamples(seq, [&](const Id& id) { return sources.at(id)->pcm; }, quiet);
     ensure(!pcm.isEmpty(), "There is no linked sound to separate.");
-    auto stems = media::splitSound(pcm, work);
+    auto stems = media::splitMusic(pcm, work);
     QTemporaryDir stage;
     ensure(stage.isValid(), "Cannot stage separated audio.");
     // The rendered lanes already include trim, speed, clip automation and track gain.
@@ -124,17 +125,22 @@ void Studio::matchCut(bool color, bool separate, bool smooth, bool muteMusic, bo
             if (separate)
                 splitTracks(w.current().folder(), engine, seq, sources, command, muteMusic || score,
                             work);
+            Speech quiet;
             if (score) {
                 // The cut as it now stands, so the score takes a track nothing else uses.
                 const auto cut = edits.empty() ? w.current().read().sequence : applyEdits(w.current().read().sequence, edits);
                 const auto film = scoringOf(cut, speech, sources, book, false, work);
-                layScore(w.current().folder(), engine, cut, creative::localScore(film.film), film.film, nullptr, edits, command.incoming, work);
+                const auto music = creative::localScore(film.film);
+                quiet = layScore(w.current().folder(), engine, cut, music, creative::playScore(music, film.film.seconds, Work{work.cancelled, {}}), film.film.lines, nullptr, edits,
+                         command.incoming, work);
             }
             ensure(
                 !edits.empty(),
                 "Choose at least two different V1 shots for color matching or enable sound processing.");
             work.check();
             auto next = w.edit(command, {});
+            if (!quiet.empty())
+                next = w.keepSpeech(quiet, {});
             return [this, next = std::move(next), separate]() mutable {
                 publish(std::move(next));
                 emit notice(separate ? "New cut ready. Adjust Effects and Music in the mixer."

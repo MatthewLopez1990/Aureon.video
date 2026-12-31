@@ -3,6 +3,7 @@
 #include "Studio.hpp"
 #include "media/Codec.hpp"
 #include "media/Graphics.hpp"
+#include "media/Music.hpp"
 
 namespace aureon::desktop {
 namespace {
@@ -75,16 +76,27 @@ void Film::quickEdit(const QString& brief, bool useAstra, const QUrl& logo, cons
         return editor.fail("Choose up to 1,800 seconds and a direction up to 1,600 characters.");
     const Assignment wanted{brief.trimmed(), book.scriptText(), paceNamed(pacing), seconds, keepShots, score, !logo.isEmpty()};
     const auto name = QString(keepShots ? "Polished cut %1" : useAstra ? "Director’s cut %1" : "Quick cut %1").arg(editor.sequenceList().size() + 1);
+    const bool clear = score && media::canLiftMusic();
     editor.run(useAstra ? "Astra is watching and editing your film" : keepShots ? "Polishing your cut" : "Making a quick cut", true,
-               [this, wanted, name, logo, useAstra, binding, voices = narrator.originals, view = editor.state->view, sources = editor.state->sources,
+               [this, wanted, name, logo, useAstra, binding, clear, voices = narrator.originals, known = clearing, view = editor.state->view, sources = editor.state->sources,
                 speech = editor.state->speech, book = book, listener = editor.paths.listener, engine = editor.mediaEngine(),
-                backend = runtime](Workspace& w, const Work& work) -> Studio::Finish {
+                backend = runtime](Workspace& w, const Work& whole) mutable -> Studio::Finish {
                    const auto folder = w.current().folder();
                    const auto mark = logo.isEmpty() ? std::string{} : media::readLogo(logo);
-                   const auto words = listenTo(w, listener, speech, stepOf(work, 0, 12));
+                   // A film with one score starts from shots without music of their own.
+                   const int start = clear ? 35 : 0;
+                   const auto work = stepOf(whole, start, 100);
+                   auto words = listenTo(w, listener, speech, stepOf(work, 0, 12));
+                   Tape tape(folder, view.library, sources, engine, Work{work.cancelled, {}});
+                   auto cleared = clear ? clearMusic(tape, view.sequence, known, voices, words, stepOf(whole, 8, start)) : Cleared{known, {}, {}, {}};
+                   for (const auto& [sound, source] : cleared.now)
+                       sources.try_emplace(source.id, tape.opened(source.id));
+                   auto said = cleared.words;
+                   words.insert(said.begin(), said.end());
+                   const auto shown = withSounds(view.sequence, cleared.now);
                    // A new score takes the place of an old one. An old one that stays still covers the whole film.
                    const auto earlier = filmScore(view, folder, engine);
-                   const auto original = rejoined(wanted.score ? withoutScore(view.sequence, earlier) : view.sequence, voices);
+                   const auto original = rejoined(wanted.score ? withoutScore(shown, earlier) : shown, recordingsBehind(cleared.known, voices));
                    auto a = wanted;
                    a.score = wanted.score || earlier;
                    Outcome outcome;
@@ -99,19 +111,24 @@ void Film::quickEdit(const QString& brief, bool useAstra, const QUrl& logo, cons
                            work.progress(68);
                        const auto cut = applyEdits(blankFrom(original), edits);
                        const auto shots = shotsOf(cut);
-                       Scoring s{commissionFor(footage, plan, shots, cut, words), useAstra ? showFilm(footage, plan, shots, work) : QByteArray{}, {}, {}};
+                       Scoring s{commissionFor(footage, plan, shots, cut, words), useAstra ? showFilm(footage, plan, shots, work) : QByteArray{}, {}, {}, {}};
                        s.film.direction = a.brief;
                        s.film.story = a.story;
                        const auto music = scoreFor(useAstra ? Composer{"chatgpt", binding} : Composer{}, s, *backend, work, outcome);
                        work.check();
                        if (work.progress)
                            work.progress(92);
-                       layScore(folder, engine, cut, music, s.film, nullptr, edits, command.incoming, work);
+                       said.merge(layScore(folder, engine, cut, music, playScore(music, s.film.seconds, Work{work.cancelled, {}}), s.film.lines, nullptr, edits, command.incoming, work));
                        outcome.score = music.title;
                    }
                    std::get<Draft>(command.operation).edits = std::move(edits);
                    work.check();
-                   return [this, outcome, next = w.edit(command, work)]() mutable {
+                   keepSounds(w, cleared.incoming, cleared.known);
+                   auto next = w.edit(command, work);
+                   if (!said.empty())
+                       next = w.keepSpeech(said, work);
+                   return [this, outcome, known = std::move(cleared.known), next = std::move(next)]() mutable {
+                       clearing = std::move(known);
                        editor.publish(std::move(next));
                        emit showRoom("Edit");
                        emit editor.notice(summary(outcome, editor.seconds(editor.duration())));

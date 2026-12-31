@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(Aureon VERSION 0.3.0 LANGUAGES CXX)
+project(Aureon VERSION 0.4.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED YES)
 set(CMAKE_CXX_EXTENSIONS NO)
@@ -51,11 +51,16 @@ set(POSTER "${SAMPLE_DIR}/poster.jpg")
 add_library(aureon_storage storage/Sqlite.cpp storage/Project.cpp storage/MediaFile.cpp storage/Graph.cpp storage/Documents.cpp)
 target_link_libraries(aureon_storage PUBLIC aureon_edit Qt6::Core PRIVATE SQLite::SQLite3)
 
-add_library(aureon_media media/StripCache.cpp media/Cache.cpp media/Composition.cpp media/Rhythm.cpp media/Separation.cpp media/Voice.cpp media/Sound.cpp media/Orchestra.cpp media/Extension.cpp media/Seam.cpp media/Repair.cpp media/Stills.cpp media/Graphics.cpp media/SceneFile.cpp media/SceneText.cpp media/ScenePaint.cpp media/CompositeRender.cpp media/Process.cpp media/Format.cpp media/Original.cpp media/Preview.cpp media/Render.cpp)
+add_library(aureon_media media/StripCache.cpp media/Cache.cpp media/Composition.cpp media/Rhythm.cpp media/Separation.cpp media/Voice.cpp media/Music.cpp media/Sound.cpp media/Orchestra.cpp media/Extension.cpp media/Seam.cpp media/Repair.cpp media/Stills.cpp media/Graphics.cpp media/SceneFile.cpp media/SceneText.cpp media/ScenePaint.cpp media/CompositeRender.cpp media/Process.cpp media/Format.cpp media/Original.cpp media/Preview.cpp media/Render.cpp)
 target_link_libraries(aureon_media PUBLIC aureon_storage Qt6::Gui)
 if(APPLE)
-    target_sources(aureon_media PRIVATE media/MacVoice.cpp)
-    target_link_libraries(aureon_media PRIVATE "-framework AudioToolbox")
+    enable_language(OBJCXX)
+    # The app has its model inside. Tests and tools find it beside them.
+    file(COPY assets/ear/MusicEar.mlmodelc DESTINATION "${CMAKE_CURRENT_BINARY_DIR}")
+    target_sources(aureon_media PRIVATE media/MacVoice.cpp media/MacMusic.mm)
+    set_target_properties(aureon_media PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED YES)
+    set_source_files_properties(media/MacMusic.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(aureon_media PRIVATE "-framework AudioToolbox" "-framework CoreML" "-framework Foundation")
 endif()
 file(GLOB ORCHESTRA CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" assets/orchestra/*)
 qt_add_resources(aureon_media orchestra PREFIX "/orchestra" BASE "assets/orchestra" OPTIONS -no-compress BIG_RESOURCES FILES ${ORCHESTRA})
@@ -113,7 +118,7 @@ else()
 endif()
 
 add_library(aureon_jobs creative/Illustration.cpp creative/Assembly.cpp creative/Assistant.cpp creative/EditRequest.cpp creative/EditWords.cpp creative/Proposal.cpp providers/Subscriptions.cpp providers/Codex.cpp providers/Connections.cpp providers/Vault.cpp providers/Network.cpp providers/Remote.cpp providers/Jobs.cpp providers/FalCatalog.cpp providers/Routes.cpp creative/LocalProvider.cpp)
-target_sources(aureon_jobs PRIVATE creative/FilmPlan.cpp creative/ShotWords.cpp creative/ClipReports.cpp creative/Director.cpp creative/Score.cpp creative/Narrator.cpp creative/ShotFix.cpp creative/FilmCheck.cpp creative/Thumbnail.cpp creative/Listener.cpp creative/GraphicTemplates.cpp creative/GraphicDesign.cpp creative/GraphicLayers.cpp)
+target_sources(aureon_jobs PRIVATE creative/FilmPlan.cpp creative/ShotWords.cpp creative/ClipReports.cpp creative/Director.cpp creative/Score.cpp creative/Narrator.cpp creative/Clearing.cpp creative/ShotFix.cpp creative/FilmCheck.cpp creative/Thumbnail.cpp creative/Listener.cpp creative/GraphicTemplates.cpp creative/GraphicDesign.cpp creative/GraphicLayers.cpp)
 target_link_libraries(aureon_jobs PUBLIC aureon_creative Qt6::Network)
 
 if(APPLE)
@@ -123,7 +128,7 @@ elseif(WIN32)
 endif()
 add_library(aureon_session
     apps/desktop/FineEdit.cpp apps/desktop/MotionStudio.cpp apps/desktop/GraphicDesk.cpp apps/desktop/GraphicDesigner.cpp apps/desktop/Finishing.cpp apps/desktop/Continuity.cpp apps/desktop/YouTube.cpp apps/desktop/Transport.cpp apps/desktop/PlaybackClock.cpp
-    apps/desktop/Assistance.cpp apps/desktop/VideoMatch.cpp apps/desktop/QuickEdit.cpp apps/desktop/Scoring.cpp apps/desktop/Narration.cpp apps/desktop/Plans.cpp apps/desktop/Film.cpp apps/desktop/Generation.cpp apps/desktop/Connections.cpp
+    apps/desktop/Assistance.cpp apps/desktop/VideoMatch.cpp apps/desktop/QuickEdit.cpp apps/desktop/Scoring.cpp apps/desktop/Tape.cpp apps/desktop/FilmScore.cpp apps/desktop/Narration.cpp apps/desktop/Plans.cpp apps/desktop/Film.cpp apps/desktop/Generation.cpp apps/desktop/Connections.cpp
     apps/desktop/Studio.cpp apps/desktop/Tracks.cpp apps/desktop/Editing.cpp apps/desktop/Arrange.cpp apps/desktop/Extension.cpp apps/desktop/ShotFix.cpp apps/desktop/TakeShape.cpp apps/desktop/ClipWork.cpp apps/desktop/Tweak.cpp apps/desktop/Thumbnail.cpp apps/desktop/FilmCheck.cpp apps/desktop/Dialogue.cpp apps/desktop/Workspace.cpp
     apps/desktop/Production.cpp apps/desktop/Batch.cpp apps/desktop/Dictation.cpp apps/desktop/Updates.cpp apps/desktop/SelfUpdate.cpp)
 target_link_libraries(aureon_session PUBLIC aureon_jobs Qt6::Multimedia Qt6::Concurrent)
@@ -174,6 +179,12 @@ if(APPLE)
     set_source_files_properties("${SAMPLE}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources/fixtures GENERATED TRUE)
     set_source_files_properties(${EXAMPLE_FILES} PROPERTIES MACOSX_PACKAGE_LOCATION Resources/fixtures/Rain GENERATED TRUE)
     target_sources(Aureon PRIVATE "${SAMPLE}" ${EXAMPLE_FILES})
+    file(GLOB_RECURSE EAR_FILES RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/assets/ear" CONFIGURE_DEPENDS assets/ear/MusicEar.mlmodelc/*)
+    foreach(file IN LISTS EAR_FILES)
+        cmake_path(GET file PARENT_PATH place)
+        set_source_files_properties("assets/ear/${file}" PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/${place}" HEADER_FILE_ONLY ON)
+        target_sources(Aureon PRIVATE "assets/ear/${file}")
+    endforeach()
 
     find_program(SWIFTC swiftc REQUIRED)
     # The Swift tools are separate executables. They need the same slices as the Qt app.

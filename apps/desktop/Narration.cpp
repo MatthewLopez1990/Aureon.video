@@ -33,33 +33,10 @@ std::map<Id, Source> recordings(const Library& library, const std::map<Id, Id>& 
             found.emplace(source, file->second.source);
     return found;
 }
-// Opens each recording once and lifts its voice once.
-class Tape {
-  public:
-    Tape(QString folder, Library library, media::PreviewMap open, media::Engine engine, Work work)
-        : folder(std::move(folder)), library(std::move(library)), open(std::move(open)), engine(std::move(engine)), work(std::move(work)) {}
-    const QByteArray& sound(const Id& source) {
-        auto& preview = open[source];
-        if (!preview)
-            preview = engine.open(folder, library.at(source), work);
-        return preview->pcm;
-    }
-    const QByteArray& voice(const Id& source) {
-        auto found = voices.find(source);
-        if (found == voices.end())
-            found = voices.emplace(source, media::liftVoice(sound(source), work)).first;
-        return found->second;
-    }
-    QByteArray voice(const Line& line) { return voice(line.source).mid(line.at.first * 4, line.at.size() * 4); }
-
-  private:
-    QString folder;
-    Library library;
-    media::PreviewMap open;
-    media::Engine engine;
-    Work work;
-    std::map<Id, QByteArray> voices;
-};
+// The cut as its shots came, which is what every new voice starts from. Music that was taken out is in it again.
+Sequence withOwnSound(const ProjectView& view, const Narration& n, const Clearing& c) {
+    return restored(withOwnMusic(view.sequence, c, view.library), n, recordings(view.library, n.originals));
+}
 // How much the cut turns a line up or down, in dB.
 double gainOf(const Sequence& seq, const Line& line) {
     for (const auto& clip : seq.clips)
@@ -149,16 +126,14 @@ const Take* Film::readingOf(const Line& line, const QString& route, const QStrin
     return nullptr;
 }
 int Film::voicesUnderway() const {
-    return int(std::ranges::count_if(queue.entries, [](const providers::Job& job) {
-        return !providers::terminal(job.phase) && job.phase != providers::Phase::Paused && job.phase != providers::Phase::Uncertain &&
-               job.request.voice();
-    }));
+    return int(std::ranges::count_if(queue.entries, [](const providers::Job& job) { return job.request.voice() && job.underway(); }));
 }
 QVariantMap Film::narration() const {
     if (!editor.state)
         return {};
     const auto& seq = editor.state->view.sequence;
-    const bool narrated = std::ranges::any_of(seq.clips, [&](const Clip& c) { return c.sound && narrator.originals.contains(c.audioSource().id); });
+    const auto voices = withOwnMusic(seq, clearing, editor.state->view.library);
+    const bool narrated = std::ranges::any_of(voices.clips, [&](const Clip& c) { return c.sound && narrator.originals.contains(c.audioSource().id); });
     const bool current = heardLines && heardLines->cut == seq.id && heardLines->revision == seq.revision;
     QVariantList rows;
     int chosen = -1, longest = 0, speaker = -1;
@@ -205,9 +180,9 @@ void Film::readNarration() {
     if (!media::canLiftVoices())
         return editor.fail("One narrator needs Aureon on a Mac.");
     editor.run("Listening for every line", true,
-               [this, listener = listener(), earlier = narrator, view = editor.state->view, sources = editor.state->sources, speech = editor.state->speech,
+               [this, listener = listener(), earlier = narrator, known = clearing, view = editor.state->view, sources = editor.state->sources, speech = editor.state->speech,
                 engine = editor.mediaEngine()](Workspace& w, const Work& work) mutable -> Studio::Finish {
-                   const auto seq = restored(view.sequence, earlier, recordings(view.library, earlier.originals));
+                   const auto seq = withOwnSound(view, earlier, known);
                    Tape tape(w.current().folder(), view.library, sources, engine, Work{work.cancelled, {}});
                    Speech fresh;
                    const auto silent = unheardSources(seq, speech);
@@ -304,22 +279,11 @@ QVariantMap Film::estimateNarration(const QVariantList& rows, const QVariantMap&
             if (q.prompt.isEmpty() || q.prompt.size() > r.promptLimit())
                 issue = QString("Line %1 needs between 1 and %2 characters.").arg(i + 1).arg(r.promptLimit());
         }
-        const auto held = queue.exposure();
-        const auto needed = held.settled + held.reserved + total;
-        const bool blocked = r.api() && total > 0 && limit() >= 0 && (held.unknown || needed > limit());
         if (order.missing.empty() && order.ready.empty())
             issue = "Choose at least one line.";
-        else if (!queue.issue.isEmpty())
-            issue = queue.issue;
-        else if (!order.missing.empty() && !available(r))
-            issue = "Connect fal in Connections to use this voice.";
-        else if (issue.isEmpty() && blocked)
-            issue = held.unknown ? "An earlier request has no known price, so your project limit blocks this one."
-                                 : QString("This is over your project limit of %1.").arg(providers::amount(limit()));
-        const auto cents = std::max<providers::Money>(25, (needed + 9999) / 10000);
-        return {{"missing", int(order.missing.size())}, {"ready", int(order.ready.size())}, {"price", providers::amount(total)}, {"cost", total},
-                {"issue", issue}, {"suggestedLimit", blocked && !held.unknown ? double(cents) / 100. : 0.},
-                {"account", r.remote() && available(r) ? connections.get(r.service).name : QString()}};
+        auto terms = orderTerms(r, total, issue, !order.missing.empty());
+        terms.insert({{"missing", int(order.missing.size())}, {"ready", int(order.ready.size())}});
+        return terms;
     } catch (const std::exception& e) {
         return {{"issue", QString::fromUtf8(e.what())}};
     }
@@ -341,7 +305,7 @@ void Film::recordNarration(const QVariantList& rows, const QVariantMap& voice) {
                 speakers.push_back(all[i]);
         std::stable_sort(speakers.begin() + 1, speakers.end(), [](const Line& a, const Line& b) { return a.at.size() > b.at.size(); });
     }
-    for (const auto& clip : restored(seq, narrator, recordings(editor.state->view.library, narrator.originals)).clips)
+    for (const auto& clip : withOwnSound(editor.state->view, narrator, clearing).clips)
         if (clip.sound && seq.locked(clip))
             for (const auto& line : order.next.lines)
                 if (line.wanted && line.source == clip.audioSource().id && line.frames.first < clip.sound->end() && clip.sound->at < line.frames.end)
@@ -410,11 +374,11 @@ void Film::placeNarration() {
     if (takes.empty())
         return;
     editor.run("Putting the new voice in your film", true,
-               [this, takes, wanted, listener = listener(), next = narrator, view = editor.state->view, sources = editor.state->sources,
+               [this, takes, wanted, listener = listener(), next = narrator, known = clearing, view = editor.state->view, sources = editor.state->sources,
                 speech = editor.state->speech, engine = editor.mediaEngine()](Workspace& w, const Work& work) mutable -> Studio::Finish {
                    const auto project = w.current().folder();
                    const Work quiet{work.cancelled, {}};
-                   const auto seq = restored(view.sequence, next, recordings(view.library, next.originals));
+                   const auto seq = withOwnSound(view, next, known);
                    auto cut = seq;
                    findAgain(next.lines, seq, speech);
                    Tape tape(project, view.library, sources, engine, quiet);
@@ -427,14 +391,16 @@ void Film::placeNarration() {
                    std::map<Id, std::vector<size_t>> bySource;
                    for (size_t i = 0; i < next.lines.size(); ++i)
                        bySource[next.lines[i].source].push_back(i);
-                   QTemporaryDir stage;
-                   ensure(stage.isValid(), "Cannot stage the new voice.");
-                   auto command = view.command(Edits{});
-                   Speech words;
+                   // Shots that play without their music get the new voice without it too.
+                   const auto clear = clearedClips(view.sequence, known);
+                   auto cleared = clearMusic(tape, onlyClips(seq, clear), known, {}, speech, stepOf(work, 0, 60));
+                   auto sounds = std::move(cleared.incoming);
+                   auto words = std::move(cleared.words);
+                   known = std::move(cleared.known);
                    size_t done = 0;
                    for (auto& [source, order] : bySource) {
                        if (work.progress)
-                           work.progress(int(90 * done++ / bySource.size()));
+                           work.progress(int(60 + 30 * done++ / bySource.size()));
                        std::ranges::sort(order, {}, [&](size_t i) { return next.lines[i].at.first; });
                        const auto fresh = fitted(seq, next.lines, order, readings, levels);
                        if (fresh.empty())
@@ -448,48 +414,66 @@ void Film::placeNarration() {
                            lines.push_back(placed.sound);
                            old.push_back(media::wholeLine(tape.voice(source), placed.sound.old, between));
                        }
-                       auto place = media::withoutVoice(tape.sound(source), tape.voice(source), old, quiet);
                        std::vector<Clip*> shots;
                        for (auto& clip : cut.clips)
-                           if (clip.sound && clip.audioSource().id == source && !cut.locked(clip)) {
+                           if (clip.sound && clip.audioSource().id == source && !cut.locked(clip))
                                shots.push_back(&clip);
-                               auto& [was, now] = next.tones[clip.id];
-                               was = toneOf(clip.mix);
-                               clip.mix = openedFor(clip, cut.rate, lines, place);
-                               now = toneOf(clip.mix);
-                           }
-                       constexpr Sample spare = sampleRate / 4; // The new file is never shorter than the recording.
-                       const auto pcm = revoiced(std::move(place), lines, quiet) + QByteArray(spare * 4, 0);
+                       // The recording with the new lines in it, mixed for the shots that play it.
+                       const auto voiced = [&](const Id& sound, const auto& mixed) {
+                           auto place = media::withoutVoice(tape.sound(sound), tape.voice(sound), old, quiet);
+                           for (auto* shot : shots)
+                               mixed(*shot, openedFor(*shot, cut.rate, lines, place));
+                           return revoiced(std::move(place), lines, quiet);
+                       };
+                       const auto now = cleared.now.find(source);
+                       const auto still = now == cleared.now.end() ? QByteArray{} : voiced(now->second.id, [](const Clip&, const Mix&) {});
+                       const auto pcm = voiced(source, [&](Clip& shot, const Mix& mix) {
+                           auto& [was, is] = next.tones[shot.id];
+                           was = toneOf(shot.mix);
+                           shot.mix = mix;
+                           is = toneOf(mix);
+                       });
+                       const auto sound = tape.keep(source, pcm, "one narrator");
+                       const auto& id = sound.source.id;
                        Transcript heard;
                        try {
-                           heard = listener.hear(pcm, quiet);
+                           heard = listener.hear(tape.sound(id), quiet);
                        } catch (const std::exception&) {
                            work.check(); // The film does not depend on this check.
                        }
-                       const auto name = QFileInfo(QString::fromStdString(view.library.at(source).name)).completeBaseName();
-                       const auto folder = stage.filePath(QString::number(done));
-                       ensure(QDir().mkpath(folder), "Cannot stage the new voice.");
-                       const auto file = folder + "/" + QString(name).replace(QRegularExpression("[^\\w\\s’'().-]"), " ").simplified().left(80) + " (one narrator).wav";
-                       writeStereo(file, pcm);
-                       auto sound = engine.ingest(project, file, Origin::Copy, {}, quiet).file;
-                       words.emplace(sound.source.id, transcriptOf(speech[source], fresh, heard, next.lines));
-                       next.originals.emplace(sound.source.id, source);
+                       words.emplace(id, transcriptOf(speech[source], fresh, heard, next.lines));
+                       next.originals.emplace(id, source);
+                       sounds.push_back(sound);
                        for (auto* shot : shots)
                            playSound(*shot, sound.source);
-                       command.incoming.push_back(std::move(sound));
+                       const auto listened = known.heard.find(source);
+                       if (listened != known.heard.end() && (listened->second.without.empty() || !still.isEmpty()))
+                           known.heard[id] = {listened->second.parts, {}}; // The new voice brings no music.
+                       if (still.isEmpty())
+                           continue;
+                       const auto calm = tape.keep(source, still, "one narrator, without its music");
+                       words.emplace(calm.source.id, words.at(id));
+                       known.originals.emplace(calm.source.id, id);
+                       known.heard[id].without = calm.source.id;
+                       sounds.push_back(calm);
+                       for (auto* shot : shots)
+                           if (clear.contains(shot->id))
+                               playSound(*shot, calm.source);
                    }
+                   cut = withSounds(std::move(cut), cleared.now, clear); // Shots where nobody speaks.
                    auto spoken = speech;
                    for (const auto& [sound, said] : words)
                        spoken.insert_or_assign(sound, said);
                    moveMusic(cut, linesSaid(seq, speech), linesSaid(cut, spoken), next.tones);
-                   std::get<Edits>(command.operation) = changesBetween(view.sequence, cut);
                    next.waiting = takes.size() < wanted;
                    work.check();
-                   w.edit(command, work);
+                   keepSounds(w, sounds, known);
+                   w.edit(view.command(changesBetween(view.sequence, cut)), work);
                    saveNarration(w, next);
                    auto state = w.keepSpeech(words, work);
-                   return [this, next = std::move(next), state = std::move(state), placed = takes.size(), wanted]() mutable {
+                   return [this, next = std::move(next), known = std::move(known), state = std::move(state), placed = takes.size(), wanted]() mutable {
                        narrator = std::move(next);
+                       clearing = std::move(known);
                        editor.publish(std::move(state));
                        emit narrationChanged();
                        emit editor.notice(placedNotice(narrator, placed, wanted));
@@ -499,15 +483,25 @@ void Film::placeNarration() {
 void Film::originalVoices() {
     if (editor.busy() || editor.readOnly() || !editor.ready())
         return;
-    const auto& view = editor.state->view;
-    auto edits = changesBetween(view.sequence, restored(view.sequence, narrator, recordings(view.library, narrator.originals)));
-    if (edits.empty())
+    if (changesBetween(withOwnMusic(editor.state->view.sequence, clearing, editor.state->view.library), withOwnSound(editor.state->view, narrator, clearing)).empty())
         return editor.fail("The original recordings are no longer in this project.");
-    editor.run("Bringing the original voices back", true, [this, command = view.command(std::move(edits))](Workspace& w, const Work& work) {
-        return [this, state = w.edit(command, work)]() mutable {
-            editor.publish(std::move(state));
-            emit editor.notice("The original voices are back. Your new readings are kept.");
-        };
-    });
+    editor.run("Bringing the original voices back", true,
+               [this, earlier = narrator, known = clearing, view = editor.state->view, sources = editor.state->sources, speech = editor.state->speech,
+                engine = editor.mediaEngine()](Workspace& w, const Work& work) -> Studio::Finish {
+                   auto cut = withOwnSound(view, earlier, known);
+                   // Shots that play without their music stay that way.
+                   const auto clear = clearedClips(view.sequence, known);
+                   Tape tape(w.current().folder(), view.library, sources, engine, Work{work.cancelled, {}});
+                   auto cleared = clearMusic(tape, onlyClips(cut, clear), known, {}, speech, work);
+                   cut = withSounds(std::move(cut), cleared.now, clear);
+                   work.check();
+                   keepSounds(w, cleared.incoming, cleared.known);
+                   w.edit(view.command(changesBetween(view.sequence, cut)), work);
+                   return [this, known = std::move(cleared.known), state = w.keepSpeech(cleared.words, work)]() mutable {
+                       clearing = std::move(known);
+                       editor.publish(std::move(state));
+                       emit editor.notice("The original voices are back. Your new readings are kept.");
+                   };
+               });
 }
 } // namespace aureon::desktop

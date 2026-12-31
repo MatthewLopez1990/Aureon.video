@@ -52,6 +52,7 @@ Item {
     }
     ScoreSheet {
         id: music
+        shell: tools.shell
         width: Math.min(560, tools.width - 36)
     }
     NarratorSheet {
@@ -251,7 +252,8 @@ Item {
                 Layout.leftMargin: 26
                 Layout.topMargin: -6
                 font.pixelSize: 12
-                text: oneScore.checked ? "New music is written to the finished cut. Music already inside a shot steps aside, so no shot has a score the next one lacks."
+                text: oneScore.checked ? "New music is written to the finished cut, and the music your shots came with "
+                                         + (Film.scoring.canClear ? "is taken out. Voices, water, wind and rooms stay." : "steps aside.")
                                        : "Shots keep whatever sound and music they came with."
             }
             TextBox {

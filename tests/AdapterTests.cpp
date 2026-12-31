@@ -1277,6 +1277,55 @@ void voiceContract(const QString& folder) {
     check(seconds > 1 && seconds < 6 && media::pitchOf(spoken.preview->pcm) > 60, "It can be heard");
 #endif
 }
+// One piece of music for a whole film, played by a service from a description.
+void scoreContract(const QString& folder) {
+    auto project = Project::create(folder + "/music.aureon", "Music");
+    const Connection connection{Service::Fal, "Music", QUrl("https://queue.fal.run"), {}};
+    const media::Engine engine(folder + "/cache");
+    const QJsonObject chunk{{"text", "[Dawn]"}, {"duration_ms", 40500}, {"positive_styles", QJsonArray{"instrumental film score"}}, {"negative_styles", QJsonArray{"vocals"}}, {"context_adherence", "high"}};
+    Request score;
+    score.route = "fal.score";
+    score.title = "Score · Dawn";
+    score.prompt = "A promise that is kept.";
+    score.account = connection.name;
+    score.binding = connection.binding();
+    score.seconds = 81;
+    const auto plan = [&](const QJsonArray& chunks) { score.model = QJsonDocument(QJsonObject{{"plan", QJsonObject{{"chunks", chunks}}}}).toJson(QJsonDocument::Compact); };
+    check(!explain(score).isEmpty(), "Music needs a description");
+    plan({chunk});
+    check(explain(score).contains("again"), "The description has to be as long as the film");
+    auto odd = chunk;
+    odd["duration_ms"] = 2000;
+    plan({chunk, chunk, odd});
+    check(!explain(score).isEmpty(), "A part that cannot be played is not sent");
+    plan({chunk, chunk});
+    check(explain(score).isEmpty() && score.score() && !score.voice(), "Ready to be played");
+    check(quote(score) == 2 * 600000, "Every minute that is begun costs the same");
+    score.seconds = 60;
+    check(quote(score) == 600000, "A whole minute is one minute");
+    score.seconds = 81;
+    auto jobs = Jobs::open(*project, false);
+    const auto id = jobs.approve(score, providers::digest(score), -1);
+    jobs.begin(id);
+    Scripted wire;
+    wire.replies << json(200, {{"request_id", "score-1"}});
+    Remote remote(connection, dummy(), std::make_shared<std::atomic_bool>(true), wire.wire());
+    check(remote.submit({project->folder(), jobs.at(id)}, {}).kind == Event::Queued && wire.received.last().url.path() == "/elevenlabs/music/v2.5", "The score is ordered");
+    check(wire.body(0) == QJsonObject{{"composition_plan", QJsonObject{{"chunks", QJsonArray{chunk, chunk}}}}, {"output_format", "mp3_48000_192"}}, "Only the description is sent");
+    jobs.acknowledge(id, "score-1");
+    wire.replies << json(200, {{"status", "COMPLETED"}, {"request_id", "score-1"}}) << json(200, {{"audio", QJsonObject{{"url", "https://v3.fal.media/files/score.wav"}}}});
+    const auto update = remote.inspect({project->folder(), jobs.at(id)}, {});
+    check(update.kind == Event::Complete && update.url.fileName() == "score.wav", "The finished score is found");
+    jobs.downloading(id);
+    const auto recorded = folder + "/score.wav";
+    creative::writeStereo(recorded, talk(2, 220));
+    QFile finished(recorded);
+    check(finished.open(QIODevice::ReadOnly), "Read the finished score");
+    const auto sound = finished.readAll();
+    wire.replies << Reply{200, sound, 0};
+    const auto take = remote.download({project->folder(), jobs.at(id)}, update.url, engine, {}).take;
+    check(take && take->sound && take->route == "fal.score" && take->digest == QString::fromStdString(media::hashFile(recorded, {})), "It is kept unchanged");
+}
 } // namespace
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
@@ -1293,6 +1342,7 @@ int main(int argc, char** argv) {
         if (args[1] == "voice") {
             QTemporaryDir d;
             voiceContract(d.path());
+            scoreContract(d.path());
         }
         if (args[1] == "higgs")
             higgsContract();

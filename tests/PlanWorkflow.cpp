@@ -13,7 +13,7 @@ using namespace aureon::desktop;
 using namespace aureon::providers;
 namespace {
 void wait(Studio& app) {
-    check(QTest::qWaitFor([&] { return !app.busy() && !app.film()->working(); }, 12000),
+    check(QTest::qWaitFor([&] { return !app.busy() && !app.film()->working(); }, 60000),
           "Plan operation settles");
     check(app.error().isEmpty(), app.error().toStdString());
 }

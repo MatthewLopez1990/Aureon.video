@@ -195,6 +195,8 @@ Rectangle {
             text: {
                 const images = guide.run.activeImages || 0;
                 const videos = guide.run.activeVideos || 0;
+                if (guide.run.activeScores && !images && !videos)
+                    return "Playing your score";
                 if (guide.run.activeVoices && !images && !videos)
                     return "Recording " + (guide.run.total || 0) + (guide.run.total === 1 ? " line" : " lines");
                 if (images && videos)

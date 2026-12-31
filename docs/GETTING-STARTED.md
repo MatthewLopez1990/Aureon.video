@@ -47,9 +47,21 @@ It usually takes two to four minutes. The result is a new version, and the proje
 
 ### Give the film one score
 
-Open **Sound → Make a score**. Choose who composes: Astra through ChatGPT, Claude, or the composer built into Aureon, which needs no account. The music is written to the exact seconds of your cut and played by an orchestra of real recorded instruments inside the app. It gets its own **Score** track, changes where your story turns and drops under voices. Open it again to ask for a change, such as “Slower and softer until the strike, then silence.” The notes travel with the project, so a score can be changed later or on another computer.
+Shots made one at a time often come with their own music, and it starts over at every cut. **Sound → Make a score** takes that music out of the shots and gives the whole film one piece of its own.
 
-<img src="assets/score.png" width="480" alt="Your score, with a choice of composer and a field for what should change">
+1. Choose who plays it under **Played by**. **The built-in orchestra** is free and plays real recorded instruments on your computer. **Eleven Music 2.5** is a music model on fal that performs from the composer’s description. It costs $0.60 for each started minute, and the button shows the total.
+2. Choose the **Composer**: Astra through ChatGPT, Claude, or the one built into Aureon, which needs no account. The composer first works out what your film is about, whose story it is, where it turns and where silence says more. Then it writes the music to the exact seconds of your cut.
+3. Say how it should feel, or leave it empty.
+4. Keep **Take out the music my shots came with** ticked. Voices, water, wind and rooms stay. This runs on your Mac and can take a few minutes the first time.
+
+The score gets its own **Score** track, changes where your story turns and makes room for voices. Your recordings do not change, and **Undo** takes back everything at once.
+
+<img src="assets/score.png" width="480" alt="Make a score, with a choice of player and composer, a direction, the tick that takes out the music the shots came with, and the price on the button">
+
+- **Change it later.** Open it again and ask, such as “Slower and softer until the strike, then silence.” What was written travels with the project, so a score can be changed on another computer.
+- **Bring the old music back.** Choose **Shots’ own music**. The score stays.
+- **Only remove the music.** Choose **Only take music out**. Nothing new is written.
+- **If something is missing.** The parts are told apart by ear. A flute in the picture or a singing bird can be taken for music. Undo, or untick the box to keep every shot as it came.
 
 ### Give the film one narrator
 
@@ -229,7 +241,7 @@ Try **Window → Mixer** while editing to keep your picture, timeline and track 
 
 **One look and one sound.** Video models make each shot on its own, so Aureon tells every one of them the same things. In a shot’s settings choose **Set one look and sound** to describe the look and the narrator’s voice once for the whole film. Unless you allow it there, every shot that makes sound is asked for its natural sound with no music, so one shot never has a score while the next has none. Everyone and everything a shot names is described from its card in **Assets**, in full. Choose the **info** button beside **Generate video** to read exactly what will be sent.
 
-A linked set also includes the end of the preceding direction in the same scene. The provider does not see the previous video, so a model can still vary a design, change a voice or add music. Make another take of that shot, or let **Quick Edit**, one score and [one narrator](#give-the-film-one-narrator) cover the difference.
+A linked set also includes the end of the preceding direction in the same scene. The provider does not see the previous video, so a model can still vary a design, change a voice or add music. Make another take of that shot, or give the film [one score](#give-the-film-one-score) and [one narrator](#give-the-film-one-narrator).
 
 **For existing clips**, assemble a cut and choose **Sound → Match shots & sound**. Choose the adjustments you want and select **Create matched cut**. The original timeline stays in the bin.
 
